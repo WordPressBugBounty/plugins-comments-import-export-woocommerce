@@ -6,7 +6,7 @@
     <?php endif; ?>
     <h3><?php esc_html_e('Map Fields', 'comments-import-export-woocommerce'); ?></h3>
     <?php if ($this->profile == '') { ?>
-        <?php esc_html_e('Mapping file name:', 'comments-import-export-woocommerce'); ?> <input type="text" name="profile" value="" placeholder="Enter filename to save" />
+        <?php esc_html_e('Mapping file name:', 'comments-import-export-woocommerce'); ?> <input type="text" name="profile" value="" placeholder="<?php esc_attr_e('Enter filename to save', 'comments-import-export-woocommerce'); ?>" />
     <?php } else { ?>
         <input type="hidden" name="profile" value="<?php echo esc_attr($this->profile); ?>" />
     <?php } ?>

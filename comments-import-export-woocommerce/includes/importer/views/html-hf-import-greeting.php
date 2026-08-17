@@ -134,7 +134,7 @@ if (!empty($ftp_settings)) {
 							</th>
 							<td>
 								<select name="profile">
-									<option value="">--Select--</option>
+									<option value=""><?php esc_html_e('--Select--', 'comments-import-export-woocommerce'); ?></option>
 									<?php foreach ($mapping_from_db as $key => $value) { ?>
 										<option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($key); ?></option>
 

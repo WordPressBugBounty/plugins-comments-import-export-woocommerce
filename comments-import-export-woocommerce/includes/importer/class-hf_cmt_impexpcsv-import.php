@@ -333,35 +333,45 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                             $import_count = 0;
 
                             // Get CSV positions
-                            if ( file_exists( $file ) && is_readable( $file ) ) { 
-                                
+                            if ( file_exists( $file ) && is_readable( $file ) ) {
+
                                 // PHPCS ignore reason: Direct read is intentional for CSV parsing.
                                 // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
                                 $handle = @fopen( $file, 'r' );  // @codingStandardsIgnoreLine.
 
                                 if ( false !== $handle ) {
-                                    
-                                    while (($postmeta = fgetcsv($handle, 0, $this->delimiter, '"', '"')) !== FALSE) {
-                                        $count++;
 
-                                        if ($count >= $limit) {
-                                            $previous_position = $position;
-                                            $position = ftell($handle);
-                                            $count = 0;
-                                            $import_count++;
+                                    // Consume the header row so it is not counted as a data row.
+                                    // Otherwise a header-only CSV would yield a bogus chunk and
+                                    // finish with a misleading "Import complete." message.
+                                    $header_row = fgetcsv( $handle, 0, $this->delimiter, '"', '"' );
 
-                                            // Import rows between $previous_position $position
-                                            ?>rows.push([<?php echo esc_js($previous_position); ?>, <?php echo esc_js($position); ?>]);
-                                            <?php
+                                    if ( false !== $header_row ) {
+                                        $previous_position = ftell( $handle );
+                                        $position          = $previous_position;
+
+                                        while (($postmeta = fgetcsv($handle, 0, $this->delimiter, '"', '"')) !== FALSE) {
+                                            $count++;
+
+                                            if ($count >= $limit) {
+                                                $previous_position = $position;
+                                                $position = ftell($handle);
+                                                $count = 0;
+                                                $import_count++;
+
+                                                // Import rows between $previous_position $position
+                                                ?>rows.push([<?php echo esc_js($previous_position); ?>, <?php echo esc_js($position); ?>]);
+                                                <?php
+                                            }
                                         }
-                                    }
 
-                                    // Remainder
-                                    if ($count > 0) {
-                                        ?>
-                                        rows.push([<?php echo esc_js($position); ?>, '']);
-                                        <?php
-                                        $import_count++;
+                                        // Remainder
+                                        if ($count > 0) {
+                                            ?>
+                                            rows.push([<?php echo esc_js($position); ?>, '']);
+                                            <?php
+                                            $import_count++;
+                                        }
                                     }
 
                                     // PHPCS ignore reason: Direct read is intentional for CSV parsing.
@@ -371,20 +381,25 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                             }
                         ?>
 
-                        var data = rows.shift();
-                        var regen_count = 0;
-                        import_rows(data[0], data[1]);
-                        $('body').on('product_comments_csv_import_request_complete', function() {
-                            if (done_count == <?php echo esc_js($import_count); ?>) {
+                        if (rows.length === 0) {
+                            $('#import-progress tbody').append('<tr class="error"><td class="status" colspan="5">' + '<?php echo esc_js( __( 'No data rows found in the CSV file to import.', 'comments-import-export-woocommerce' ) ); ?>' + '</td></tr>');
+                            $('.importer-loading').hide();
+                        } else {
+                            var data = rows.shift();
+                            var regen_count = 0;
+                            import_rows(data[0], data[1]);
+                            $('body').on('product_comments_csv_import_request_complete', function() {
+                                if (done_count == <?php echo esc_js($import_count); ?>) {
 
-                                import_done();
+                                    import_done();
 
-                            } else {
-                                // Call next request
-                                data = rows.shift();
-                                import_rows(data[0], data[1]);
-                            }
-                        });
+                                } else {
+                                    // Call next request
+                                    data = rows.shift();
+                                    import_rows(data[0], data[1]);
+                                }
+                            });
+                        }
 
 
                         function import_done() {
@@ -567,15 +582,31 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
 
                 $header = fgetcsv($handle, 0, $this->delimiter, '"', '"');
 
-                while (($postmeta = fgetcsv($handle, 0, $this->delimiter, '"', '"')) !== FALSE) {
-                    foreach ($header as $key => $heading) {
-                        if (!$heading)
+                if ( is_array( $header ) ) {
+                    // Always populate mapping options from the header row so mapping works
+                    // even when the CSV has no data rows.
+                    foreach ( $header as $key => $heading ) {
+                        if ( ! $heading ) {
                             continue;
-                        $s_heading = strtolower($heading);
-                        $row[$s_heading] = (isset($postmeta[$key])) ? $this->format_data_from_csv($postmeta[$key], $enc) : '';
-                        $raw_headers[$s_heading] = $heading;
+                        }
+                        $s_heading = strtolower( $heading );
+                        $row[ $s_heading ] = '';
+                        $raw_headers[ $s_heading ] = $heading;
                     }
-                    break;
+
+                    // If a sample data row exists, overlay its values for preview.
+                    $postmeta = fgetcsv( $handle, 0, $this->delimiter, '"', '"' );
+                    if ( false !== $postmeta ) {
+                        foreach ( $header as $key => $heading ) {
+                            if ( ! $heading ) {
+                                continue;
+                            }
+                            $s_heading = strtolower( $heading );
+                            if ( isset( $postmeta[ $key ] ) ) {
+                                $row[ $s_heading ] = $this->format_data_from_csv( $postmeta[ $key ], $enc );
+                            }
+                        }
+                    }
                 }
                 // PHPCS ignore reason: Direct read is intentional for CSV parsing.
                 // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fclose

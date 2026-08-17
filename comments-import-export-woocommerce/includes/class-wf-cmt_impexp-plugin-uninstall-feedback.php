@@ -48,7 +48,7 @@ if (!class_exists('WT_Cmt_ImpExp_Uninstall_Feedback')) :
                     'id' => 'looking-for-other',
                     'text' => __('It\'s not what I was looking for', 'comments-import-export-woocommerce'),
                     'type' => 'textarea',
-                    'placeholder' => 'Could you tell us a bit more?'
+                    'placeholder' => __('Could you tell us a bit more?', 'comments-import-export-woocommerce')
                 ),
                 array(
                     'id' => 'did-not-work-as-expected',

@@ -114,12 +114,19 @@ class HW_Cmt_ImpExpCsv_Admin_Screen {
             wp_enqueue_script('jquery-ui-datepicker');
             
             wp_localize_script(
-                'woocommerce-product-csv-importer2', 
-                'wbtfe_comment_imp_exp_params', 
+                'woocommerce-product-csv-importer2',
+                'wbtfe_comment_imp_exp_params',
                 array('messages' => array(
                     'no_file_selected' => esc_html__( 'Please select a file to import', 'comments-import-export-woocommerce' ),
                 ))
             );
+
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verification not needed for a read-only tab switch.
+            $wt_ciew_current_tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : '';
+            if ( 'othersolutions' === $wt_ciew_current_tab ) {
+                wp_enqueue_style( 'wt-ciew-other-solutions', HF_CMT_IM_EX_PATH_URL . 'styles/wt-ciew-os-other-solutions.css', array( 'dashicons' ), WBTE_CMT_IMP_EXP_VERSION, 'all' );
+                wp_enqueue_script( 'wt-ciew-other-solutions', HF_CMT_IM_EX_PATH_URL . 'js/wt-ciew-os-other-solutions.js', array( 'jquery' ), WBTE_CMT_IMP_EXP_VERSION, true );
+            }
         }
     }
 

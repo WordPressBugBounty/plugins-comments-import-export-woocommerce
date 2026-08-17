@@ -88,73 +88,9 @@ class HW_Cmt_ImpExpCsv_Exporter
         // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
         @ob_end_clean();
         // @codingStandardsIgnoreEnd
-        if ($enable_ftp_ie) {
-            $upload_path = wp_upload_dir();
-            $file_path = $upload_path['path'] . '/';
-            $file = (!empty($settings['export_ftp_file_name'])) ? $file_path . sanitize_file_name($settings['export_ftp_file_name']) : "WP_comments-export-" . gmdate('Y_m_d_H_i_s', current_time('timestamp')) . ".csv";
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
-            $fp = fopen($file, 'w'); // @codingStandardsIgnoreLine.
-        } else {
-            header('Content-Type: text/csv; charset=UTF-8');
-            header('Content-Disposition: attachment; filename=WP-comments-export-' . gmdate('Y_m_d_H_i_s', current_time('timestamp')) . '.csv');
-            header('Pragma: no-cache');
-            header('Expires: 0');
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
-            $fp = fopen('php://output', 'w'); // @codingStandardsIgnoreLine.
-        }
 
-        // Headers
-        global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $all_meta_keys = $wpdb->get_col("SELECT DISTINCT pm.meta_key FROM {$wpdb->commentmeta} AS pm LEFT JOIN {$wpdb->comments} AS p ON p.comment_ID = pm.comment_id WHERE p.comment_approved IN ( '0','1') "); // @codingStandardsIgnoreLine.
-        $found_coupon_meta = array();
-        // Some of the values may not be usable (e.g. arrays of arrays) but the worse
-        // that can happen is we get an empty column.
-        foreach ($all_meta_keys as $meta) {
-            if (!$meta)
-                continue;
-            if (!in_array($meta, array_keys($csv_columns)) && substr((string) $meta, 0, 1) == '_')
-                continue;
-            if (in_array($meta, array_keys($csv_columns)))
-                continue;
-            $found_coupon_meta[] = $meta;
-        }
-
-        $found_coupon_meta = array_diff($found_coupon_meta, array_keys($csv_columns));
-
-        // Variable to hold the CSV data we're exporting
-        $row = array();
-
-
-        // Export header rows
-        foreach ($csv_columns as $column => $value) {
-
-            if ('comment_meta' == $column && isset($export_columns[$column])) { //exprt comment meta header 
-                foreach ($all_meta_keys as $comment_meta) {
-                    $row[] = 'meta:' . self::format_data($comment_meta);
-                }
-                continue;
-            }
-
-            $temp_head = esc_attr($user_columns_name[$column]);
-            if (strpos($temp_head, 'yoast') === false) {
-                $temp_head = ltrim($temp_head, '_');
-            }
-            if (!$export_columns || in_array($column, $export_columns))
-                $row[] = $temp_head;
-        }
-
-        if (!$export_columns || in_array('meta', $export_columns)) {
-            foreach ($found_coupon_meta as $product_meta) {
-                $row[] = 'meta:' . self::format_data($product_meta);
-            }
-        }
-        $row = apply_filters('wt_comments_csv_export_columns', $row);
-        $row = array_map('HW_Cmt_ImpExpCsv_Exporter::wrap_column', $row);
-
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_write_fwrite
-        fwrite($fp, implode($delimiter, $row) . "\n"); // @codingStandardsIgnoreLine.
-        unset($row);
+        // Build the comment query args first so we can guard against an empty
+        // result set before opening the output stream / sending HTTP headers.
         $args = array(
             'status' => 'all',
             'post_type' => $product_enable,
@@ -219,9 +155,93 @@ class HW_Cmt_ImpExpCsv_Exporter
         $args = apply_filters('product_Comments_csv_product_export_args', $args);
 
         global $wpdb;
-
         $comments_query = new WP_Comment_Query;
-        $comments = $comments_query->query($args);
+        $comments       = $comments_query->query($args);
+
+        // Guard: nothing to export. Abort before headers are sent so the user
+        // isn't handed a header-only CSV (which then fails on re-import).
+        if ( empty( $comments ) ) {
+            if ( wp_doing_cron() ) {
+                return;
+            }
+
+            wp_die(
+                esc_html__( 'No comments were found matching the selected criteria. Nothing has been exported.', 'comments-import-export-woocommerce' ),
+                esc_html__( 'Nothing to export', 'comments-import-export-woocommerce' ),
+                array(
+                    'back_link' => true,
+                    'response'  => 200,
+                )
+            );
+        }
+
+        if ($enable_ftp_ie) {
+            $upload_path = wp_upload_dir();
+            $file_path = $upload_path['path'] . '/';
+            $file = (!empty($settings['export_ftp_file_name'])) ? $file_path . sanitize_file_name($settings['export_ftp_file_name']) : "WP_comments-export-" . gmdate('Y_m_d_H_i_s', current_time('timestamp')) . ".csv";
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
+            $fp = fopen($file, 'w'); // @codingStandardsIgnoreLine.
+        } else {
+            header('Content-Type: text/csv; charset=UTF-8');
+            header('Content-Disposition: attachment; filename=WP-comments-export-' . gmdate('Y_m_d_H_i_s', current_time('timestamp')) . '.csv');
+            header('Pragma: no-cache');
+            header('Expires: 0');
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
+            $fp = fopen('php://output', 'w'); // @codingStandardsIgnoreLine.
+        }
+
+        // Headers
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $all_meta_keys = $wpdb->get_col("SELECT DISTINCT pm.meta_key FROM {$wpdb->commentmeta} AS pm LEFT JOIN {$wpdb->comments} AS p ON p.comment_ID = pm.comment_id WHERE p.comment_approved IN ( '0','1') "); // @codingStandardsIgnoreLine.
+        $found_coupon_meta = array();
+        // Some of the values may not be usable (e.g. arrays of arrays) but the worse
+        // that can happen is we get an empty column.
+        foreach ($all_meta_keys as $meta) {
+            if (!$meta)
+                continue;
+            if (!in_array($meta, array_keys($csv_columns)) && substr((string) $meta, 0, 1) == '_')
+                continue;
+            if (in_array($meta, array_keys($csv_columns)))
+                continue;
+            $found_coupon_meta[] = $meta;
+        }
+
+        $found_coupon_meta = array_diff($found_coupon_meta, array_keys($csv_columns));
+
+        // Variable to hold the CSV data we're exporting
+        $row = array();
+
+
+        // Export header rows
+        foreach ($csv_columns as $column => $value) {
+
+            if ('comment_meta' == $column && isset($export_columns[$column])) { //exprt comment meta header 
+                foreach ($all_meta_keys as $comment_meta) {
+                    $row[] = 'meta:' . self::format_data($comment_meta);
+                }
+                continue;
+            }
+
+            $temp_head = esc_attr($user_columns_name[$column]);
+            if (strpos($temp_head, 'yoast') === false) {
+                $temp_head = ltrim($temp_head, '_');
+            }
+            if (!$export_columns || in_array($column, $export_columns))
+                $row[] = $temp_head;
+        }
+
+        if (!$export_columns || in_array('meta', $export_columns)) {
+            foreach ($found_coupon_meta as $product_meta) {
+                $row[] = 'meta:' . self::format_data($product_meta);
+            }
+        }
+        $row = apply_filters('wt_comments_csv_export_columns', $row);
+        $row = array_map('HW_Cmt_ImpExpCsv_Exporter::wrap_column', $row);
+
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_write_fwrite
+        fwrite($fp, implode($delimiter, $row) . "\n"); // @codingStandardsIgnoreLine.
+        unset($row);
+
         foreach ($comments as $comment) {
             $row = array();
 

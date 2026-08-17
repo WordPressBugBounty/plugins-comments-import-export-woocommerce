@@ -6,8 +6,11 @@
  * Description: Import and Export WordPress Comments From and To your Website.
  * Author: WebToffee
  * Author URI: https://www.webtoffee.com/
- * Version: 2.5.1
+ * Version: 2.5.2
+ * Requires at least: 4.6
+ * Requires PHP: 7.0
  * Text Domain: comments-import-export-woocommerce
+ * Domain Path: /lang
  * License: GPLv3
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  */
@@ -27,10 +30,21 @@ if (!defined('HW_CMT_CSV_IM_EX')) {
 
 if (!defined('WBTE_CMT_IMP_EXP_VERSION')) {
 
-    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.1');
+    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.2');
 }
 
 define('HF_CMT_IM_EX_PATH_URL',  plugin_dir_url(__FILE__));
+
+add_action('plugins_loaded', 'hf_cmt_impexpcsv_load_textdomain');
+if (!function_exists('hf_cmt_impexpcsv_load_textdomain')) {
+    function hf_cmt_impexpcsv_load_textdomain() {
+        load_plugin_textdomain(
+            'comments-import-export-woocommerce',
+            false,
+            dirname(plugin_basename(__FILE__)) . '/lang/'
+        );
+    }
+}
 
 require_once(ABSPATH."wp-admin/includes/plugin.php");
 // Change the Pack IF BASIC  mention switch('BASIC') ELSE mention switch('PREMIUM')
@@ -101,8 +115,8 @@ require_once(ABSPATH."wp-admin/includes/plugin.php");
                     // BFCM 2025 Banner
                     include_once 'includes/banner/class-wt-bfcm-twenty-twenty-five.php';
                     
-                    // EMA Banner
-                    include_once 'includes/banner/class-wbte-ema-banner.php';
+                    // Smart Coupons Analytics Banner
+                    include_once 'includes/banner/class-wbte-smart-coupons-analytics-banner.php';
                 }
 
                 public function hw_plugin_action_links($links) {                    

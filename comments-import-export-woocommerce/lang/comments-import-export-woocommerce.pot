@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Comments Import & Export 2.4.9\n"
+"Project-Id-Version: Comments Import & Export 2.5.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/comments-import-export-woocommerce\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-01-06T07:17:23+00:00\n"
+"POT-Creation-Date: 2026-08-07T11:26:40+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: comments-import-export-woocommerce\n"
@@ -39,77 +39,78 @@ msgstr ""
 msgid "https://www.webtoffee.com/"
 msgstr ""
 
-#: hf-comments-import-export.php:110
+#: hf-comments-import-export.php:124
 msgid "Import Export"
 msgstr ""
 
-#: hf-comments-import-export.php:111
+#: hf-comments-import-export.php:125
 #: includes/views/html-wf-help-guide.php:39
 #: includes/views/html-wf-help-guide.php:41
 msgid "Documentation"
 msgstr ""
 
-#: hf-comments-import-export.php:112
+#: hf-comments-import-export.php:126
 #: includes/views/html-wf-help-guide.php:46
 msgid "Support"
 msgstr ""
 
-#: hf-comments-import-export.php:113
+#: hf-comments-import-export.php:127
 msgid "Premium Plugins"
 msgstr ""
 
-#: hf-comments-import-export.php:114
+#: hf-comments-import-export.php:128
 msgid "Review"
 msgstr ""
 
-#: hf-comments-import-export.php:132
+#: hf-comments-import-export.php:146
 msgid "Successfully uploaded via FTP."
 msgstr ""
 
-#: hf-comments-import-export.php:135
+#: hf-comments-import-export.php:149
 msgid "Error while uploading via FTP."
 msgstr ""
 
-#: hf-comments-import-export.php:138
+#: hf-comments-import-export.php:152
 msgid "Please choose the file in CSV format either using Method 1 or Method 2."
 msgstr ""
 
-#: hf-comments-import-export.php:192
+#: hf-comments-import-export.php:206
 msgid "Import <strong>product Comments</strong> to your store via a csv file."
 msgstr ""
 
-#: hf-comments-import-export.php:193
+#: hf-comments-import-export.php:207
 msgid "Cron Import <strong>product Comments</strong> to your store via a csv file."
 msgstr ""
 
 #. Translators: %1$s is the link to the plugin review page with 5 stars symbol.
-#: hf-comments-import-export.php:229
+#: hf-comments-import-export.php:243
 msgid "If you like the plugin please leave us a %1$s review."
 msgstr ""
 
 #. Translators: %1$s is the link to the plugin review page with 5 stars symbol.
-#: hf-comments-import-export.php:229
+#: hf-comments-import-export.php:243
 msgid "Thanks :)"
 msgstr ""
 
-#: hf-comments-import-export.php:238
+#: hf-comments-import-export.php:252
 msgid "Thank you for your review."
 msgstr ""
 
-#: includes/banner/class-wbte-ema-banner.php:139
+#: includes/banner/class-wbte-smart-coupons-analytics-banner.php:139
 #: includes/banner/class-wt-bfcm-twenty-twenty-five.php:137
 msgid "Did you know?"
 msgstr ""
 
-#: includes/banner/class-wbte-ema-banner.php:140
-msgid "You can boost your store revenue and recover lost sales with automated email campaigns, cart recovery, and upsell popups using the WebToffee Marketing Automation App."
+#: includes/banner/class-wbte-smart-coupons-analytics-banner.php:140
+msgid "WebToffee Smart Coupons lets you create BOGO offers, giveaways, and store credits to help grow your store's revenue."
 msgstr ""
 
-#: includes/banner/class-wbte-ema-banner.php:143
-msgid "Sign Up for Free"
+#: includes/banner/class-wbte-smart-coupons-analytics-banner.php:143
+#: includes/banner/class-wt-bfcm-twenty-twenty-five.php:145
+msgid "Get Plugin Now"
 msgstr ""
 
-#: includes/banner/class-wbte-ema-banner.php:145
+#: includes/banner/class-wbte-smart-coupons-analytics-banner.php:145
 msgid "Dismiss this notice."
 msgstr ""
 
@@ -118,11 +119,8 @@ msgstr ""
 msgid "With the %1$s Smart Coupons %2$s plugin, you can create advanced coupons and Buy One Get One Offers for your WooCommerce store."
 msgstr ""
 
-#: includes/banner/class-wt-bfcm-twenty-twenty-five.php:145
-msgid "Get Plugin Now"
-msgstr ""
-
 #: includes/banner/class-wt-bfcm-twenty-twenty-five.php:146
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:347
 msgid "Maybe later"
 msgstr ""
 
@@ -156,7 +154,10 @@ msgid "Download to CSV"
 msgstr ""
 
 #: includes/class-hf_cmt_impexpcsv-admin-screen.php:47
-#: includes/class-hf_cmt_impexpcsv-admin-screen.php:164
+#: includes/class-hf_cmt_impexpcsv-admin-screen.php:139
+#: includes/class-hf_cmt_impexpcsv-admin-screen.php:159
+#: includes/class-hf_cmt_impexpcsv-admin-screen.php:187
+#: includes/class-hf_cmt_impexpcsv-admin-screen.php:244
 #: includes/exporter/class-hf_cmt_impexpcsv-exporter.php:30
 #: includes/exporter/class-hf_cmt_impexpcsv-exporter.php:34
 #: includes/settings/class-hf_cmt_impexpcsv-settings.php:16
@@ -167,15 +168,16 @@ msgstr ""
 msgid "Product CSV Import Export requires the function <code>mb_detect_encoding</code> to import and export CSV files. Please ask your hosting provider to enable this function."
 msgstr ""
 
-#: includes/class-hf_cmt_impexpcsv-admin-screen.php:73
+#: includes/class-hf_cmt_impexpcsv-admin-screen.php:74
+#: includes/class-hf_cmt_impexpcsv-admin-screen.php:75
 msgid "Comments Im-Ex"
 msgstr ""
 
-#: includes/class-hf_cmt_impexpcsv-admin-screen.php:115
+#: includes/class-hf_cmt_impexpcsv-admin-screen.php:120
 msgid "Please select a file to import"
 msgstr ""
 
-#: includes/class-hf_cmt_impexpcsv-admin-screen.php:150
+#: includes/class-hf_cmt_impexpcsv-admin-screen.php:173
 msgid "Download as CSV"
 msgstr ""
 
@@ -238,6 +240,11 @@ msgstr ""
 msgid "It's not what I was looking for"
 msgstr ""
 
+#: includes/class-wf-cmt_impexp-plugin-uninstall-feedback.php:51
+#: includes/class-wf-cmt_impexp-plugin-uninstall-feedback.php:63
+msgid "Could you tell us a bit more?"
+msgstr ""
+
 #: includes/class-wf-cmt_impexp-plugin-uninstall-feedback.php:55
 msgid "The plugin didn't work as expected"
 msgstr ""
@@ -248,10 +255,6 @@ msgstr ""
 
 #: includes/class-wf-cmt_impexp-plugin-uninstall-feedback.php:61
 msgid "Other"
-msgstr ""
-
-#: includes/class-wf-cmt_impexp-plugin-uninstall-feedback.php:63
-msgid "Could you tell us a bit more?"
 msgstr ""
 
 #: includes/class-wf-cmt_impexp-plugin-uninstall-feedback.php:82
@@ -275,20 +278,40 @@ msgid "Deactivate and leave a review"
 msgstr ""
 
 #. translators: %1$s HTML strong tag opening, %2$s HTML strong tag closing.
-#: includes/class-wt-cmt_impexp-plugin-review-request.php:59
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:63
 msgid "Hey, we at %1$sWebToffee%2$s would like to thank you for using our plugin. We would really appreciate if you could take a moment to drop a quick review that will inspire us to keep going."
 msgstr ""
 
-#: includes/class-wt-cmt_impexp-plugin-review-request.php:62
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:66
 msgid "Remind me later"
 msgstr ""
 
-#: includes/class-wt-cmt_impexp-plugin-review-request.php:63
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:67
 msgid "Not interested"
 msgstr ""
 
-#: includes/class-wt-cmt_impexp-plugin-review-request.php:64
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:68
 msgid "Review now"
+msgstr ""
+
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:280
+msgid "There's a faster way to manage orders. Import, export, and update orders in bulk using CSV, XML, or Excel with the Order Import Export Plugin."
+msgstr ""
+
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:290
+msgid "You can now easily import and export WooCommerce products with images using CSV, XML, or Excel files."
+msgstr ""
+
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:300
+msgid "Easily import and export WordPress users & WooCommerce customers to CSV, XML, or Excel for seamless data management."
+msgstr ""
+
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:333
+msgid "Did You Know?"
+msgstr ""
+
+#: includes/class-wt-cmt_impexp-plugin-review-request.php:346
+msgid "Check out plugin →"
 msgstr ""
 
 #. translators: %s is the FTP server
@@ -488,39 +511,39 @@ msgstr ""
 msgid "> Inserting %s"
 msgstr ""
 
-#: includes/importer/class-hf_cmt_impexpcsv-import.php:1067
+#: includes/importer/class-hf_cmt_impexpcsv-import.php:1074
 msgid "Failed to import product comment"
 msgstr ""
 
 #. translators: %s is the product title
-#: includes/importer/class-hf_cmt_impexpcsv-import.php:1070
+#: includes/importer/class-hf_cmt_impexpcsv-import.php:1077
 msgid "Failed to import product comment &#8220;%s&#8221;"
 msgstr ""
 
 #. translators: %s is the product id
-#: includes/importer/class-hf_cmt_impexpcsv-import.php:1077
+#: includes/importer/class-hf_cmt_impexpcsv-import.php:1084
 msgid "> Inserted - post ID is %s."
 msgstr ""
 
 #. translators: %s is the product id
-#: includes/importer/class-hf_cmt_impexpcsv-import.php:1092
+#: includes/importer/class-hf_cmt_impexpcsv-import.php:1099
 msgid "> Finished merging post ID %s."
 msgstr ""
 
 #. translators: %s is the product id
-#: includes/importer/class-hf_cmt_impexpcsv-import.php:1098
+#: includes/importer/class-hf_cmt_impexpcsv-import.php:1105
 msgid "> Finished importing post ID %s."
 msgstr ""
 
-#: includes/importer/class-hf_cmt_impexpcsv-import.php:1189
+#: includes/importer/class-hf_cmt_impexpcsv-import.php:1196
 msgid "Zero size file downloaded"
 msgstr ""
 
-#: includes/importer/class-hf_cmt_impexpcsv-import.php:1370
+#: includes/importer/class-hf_cmt_impexpcsv-import.php:1377
 msgid "Import"
 msgstr ""
 
-#: includes/importer/class-hf_cmt_impexpcsv-import.php:1370
+#: includes/importer/class-hf_cmt_impexpcsv-import.php:1377
 msgid "Merge WordPress Comments"
 msgstr ""
 
@@ -570,33 +593,37 @@ msgid "FTP Password"
 msgstr ""
 
 #: includes/importer/views/html-hf-import-greeting.php:92
-#: includes/views/settings/html-hf-settings-products.php:89
+#: includes/views/settings/html-hf-settings-products.php:95
 msgid "FTP Port"
 msgstr ""
 
 #: includes/importer/views/html-hf-import-greeting.php:96
-#: includes/views/settings/html-hf-settings-products.php:93
+#: includes/views/settings/html-hf-settings-products.php:99
 msgid "Enter your port number"
 msgstr ""
 
 #: includes/importer/views/html-hf-import-greeting.php:101
-#: includes/views/settings/html-hf-settings-products.php:192
+#: includes/views/settings/html-hf-settings-products.php:198
 msgid "FTP Server Path"
 msgstr ""
 
 #: includes/importer/views/html-hf-import-greeting.php:110
-#: includes/views/settings/html-hf-settings-products.php:98
+#: includes/views/settings/html-hf-settings-products.php:104
 msgid "Use FTPS"
 msgstr ""
 
 #: includes/importer/views/html-hf-import-greeting.php:118
-#: includes/views/settings/html-hf-settings-products.php:107
+#: includes/views/settings/html-hf-settings-products.php:113
 msgid "Enable Passive mode"
 msgstr ""
 
 #: includes/importer/views/html-hf-import-greeting.php:133
-#: includes/views/settings/html-hf-settings-products.php:240
+#: includes/views/settings/html-hf-settings-products.php:246
 msgid "Select a mapping file."
+msgstr ""
+
+#: includes/importer/views/html-hf-import-greeting.php:137
+msgid "--Select--"
 msgstr ""
 
 #: includes/importer/views/html-hf-import-greeting.php:147
@@ -615,6 +642,10 @@ msgstr ""
 
 #: includes/importer/views/html-hf-import-options.php:9
 msgid "Mapping file name:"
+msgstr ""
+
+#: includes/importer/views/html-hf-import-options.php:9
+msgid "Enter filename to save"
 msgstr ""
 
 #: includes/importer/views/html-hf-import-options.php:13
@@ -779,15 +810,15 @@ msgstr ""
 msgid "WordPress Comments Import / Export"
 msgstr ""
 
-#: includes/views/html-hf-admin-screen.php:5
+#: includes/views/html-hf-admin-screen.php:6
 msgid "Settings"
 msgstr ""
 
-#: includes/views/html-hf-admin-screen.php:6
+#: includes/views/html-hf-admin-screen.php:8
 msgid "Help"
 msgstr ""
 
-#: includes/views/html-hf-admin-screen.php:7
+#: includes/views/html-hf-admin-screen.php:9
 msgid "Other Solutions"
 msgstr ""
 
@@ -799,176 +830,778 @@ msgstr ""
 msgid "Sample CSV File"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:152
-msgid "More Plugins To Make Your Store Stand Out"
+#: includes/views/html-hf-othersolutions-page.php:19
+msgid "E-commerce Promotions"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:153
-msgid "Check out our other plugins that are perfectly suited for WooCommerce store needs."
+#: includes/views/html-hf-othersolutions-page.php:20
+msgid "Create and run successful promotional campaigns with the best marketing tools for WooCommerce"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:163
-msgid "Accessibility Tool Kit: WP Accessibility for WCAG, Section 508, ADA, EAA Compliance"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:164
-msgid "Build an accessible WordPress site that works for everyone. Scan for accessibility issues, get fix recommendations, and ensure WCAG compliance, all without writing code. Inclusive web design made simple."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:172
-msgid "WebToffee WooCommerce Product Feed & Sync Manager"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:173
-msgid "Generate WooCommerce product feeds for Google Merchant Center and Facebook Business Manager. Use the Facebook catalog sync manager to sync WooCommerce products with Facebook and Instagram shops."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:181
-msgid "WebToffee WooCommerce Gift Cards"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:182
-msgid "Create and manage advanced gift cards for WooCommerce stores. Enable your customers to buy, redeem, and share gift cards from your store."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:190
-msgid "Frequently Bought Together for WooCommerce"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:191
-msgid "Boost the visibility of the products by displaying them as ‘Frequently bought together’ items in your store. You may also set up discounts for Frequently Bought Together bundles with this plugin."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:199
-msgid "WebToffee Woocommerce Request a Quote"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:200
-msgid "Configure a fully optimized WooCommerce quote request set up in your store. Allow customers to request quotes and store managers to respond to them. Hide product prices, set up email alerts, and more."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:208
-msgid "GDPR Cookie Consent Plugin (CCPA Ready)"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:209
-msgid "The plugin helps you get compliant with GDPR, CCPA, and other major cookie laws. You can create and manage cookie consent banners, scan website cookies, and generate cookie policies with this plugin."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:217
-msgid "WooCommerce PDF Invoices, Packing Slips, Delivery Notes and Shipping Labels"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:218
-msgid "Generate, customize, and manage WooCommerce documents including PDF invoices, packing slips, delivery notes, shipping labels, address labels, and other shipping documents using a single plugin."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:226
-msgid "Product Import Export Plugin For WooCommerce"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:227
-msgid "Seamlessly import/export your WooCommerce products including simple, variable, custom products and subscriptions. You may also import and export product images, tags, categories, reviews, and ratings."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:235
-msgid "WordPress Users & WooCommerce Customers Import Export"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:236
-msgid "Easily import and export your WordPress users and WooCommerce customers using the Import Export plugin for WooCommerce. The plugin supports the use of CSV, XML, TSV, XLS, and XLSX file formats."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:244
-msgid "Order, Coupon, Subscription Export Import for WooCommerce"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:245
-msgid "Export and Import your WooCommerce orders, subscriptions, and discount coupons using a single Import Export plugin. You may customize the export and import files with advanced filters and settings."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:253
-msgid "Import Export Suite for WooCommerce"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:254
-msgid "An all-in-one plugin to import and export WooCommerce store data. You can import and export products, product reviews, orders, customers, discount coupons, and subscriptions using this single plugin."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:266
+#: includes/views/html-hf-othersolutions-page.php:26
 msgid "Smart Coupons for WooCommerce"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:267
-msgid "Create coupons to offer discounts and free products to your customers with Smart Coupons for WooCommerce. You can set up BOGO coupons, giveaways, gift cards, store credits, and more with this plugin."
+#: includes/views/html-hf-othersolutions-page.php:30
+msgid "Advanced BOGO Coupons"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:275
+#: includes/views/html-hf-othersolutions-page.php:31
+msgid "Offer store credits"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:32
+msgid "Create attractive gift cards"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:33
+msgid "Give away product coupons"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:34
+msgid "Coupons based on past purchases"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:35
+msgid "Restrict coupons by country"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:36
+msgid "Create and offer sign-up discount coupons"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:37
+msgid "Cart abandonment coupons"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:38
+msgid "Customizable countdown sales banner"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:39
+msgid "Bulk generate coupons"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:40
+msgid "Import and export coupons"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:41
+msgid "Coupon embeds"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:42
+msgid "Allow coupon combinations"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:48
 msgid "URL Coupons for WooCommerce"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:276
-msgid "Generate custom URLs and QR codes for every discount coupon in your WooCommerce store. These unique coupons are easy to share and can even be set to add new products to the cart upon application."
+#: includes/views/html-hf-othersolutions-page.php:52
+msgid "Generate custom coupon URLs"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:284
-msgid "PayPal Express Checkout Payment Gateway for WooCommerce"
+#: includes/views/html-hf-othersolutions-page.php:53
+msgid "Set up a redirect page"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:285
-msgid "Offer a fast checkout experience to your customers with PayPal Payment Gateway. You can set up the PayPal Express Checkout option on the product pages to reduce the clicks to complete the checkout."
+#: includes/views/html-hf-othersolutions-page.php:54
+msgid "Automatically add products"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:293
-msgid "WooCommerce Stripe Payment Gateway"
+#: includes/views/html-hf-othersolutions-page.php:55
+msgid "Create QR code coupons"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:294
-msgid "Ensure a fast and secure checkout experience for your users with WooCommerce Stripe Payment Gateway. Stripe accepts credit/debit cards and offers integrations with Apple Pay, SEPA, Alipay, and more."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:302
-msgid "Subscriptions for WooCommerce"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:303
-msgid "Enable subscriptions on your WooCommerce store to sell products (physical and digital) and services that require accepting recurring payments. Supports both simple and variable subscription products."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:311
-msgid "Sequential Order Numbers for WooCommerce"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:312
-msgid "Number your WooCommerce orders in a custom, sequential & manageable format. The Sequential Order Number plugin lets your orders follow a custom & unique numbering sequence suitable for your business."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:320
-msgid "WordPress Backup and Migration"
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:321
-msgid "A complete WordPress backup and migration plugin to easily back up and migrate your WordPress website and database. This fast and flexible backup solution makes creating and restoring backups easy."
-msgstr ""
-
-#: includes/views/html-hf-othersolutions-page.php:329
+#: includes/views/html-hf-othersolutions-page.php:61
 msgid "WooCommerce Product Recommendations"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:330
-msgid "Generate Intelligent Product Recommendations For Your WooCommerce Store. Offer WooCommerce smart product recommendations to your customers & maximize the average cart value."
+#: includes/views/html-hf-othersolutions-page.php:65
+msgid "Automatically generate suggestions based on order history"
 msgstr ""
 
-#: includes/views/html-hf-othersolutions-page.php:374
-msgid " Get Premium"
+#: includes/views/html-hf-othersolutions-page.php:66
+msgid "Display recommended products on the product pages"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:67
+msgid "Quick setup page to add & edit recommendations"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:68
+msgid "Multiple product recommendation layouts"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:69
+msgid "Set up discounts on the recommended product bundle"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:70
+msgid "Manually create a bought-together list"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:71
+msgid "Use upsells, cross-sells, & related products as frequently bought products"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:72
+msgid "Customize the title, button, and label texts"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:73
+msgid "Customize the display of the recommended products"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:79
+msgid "WooCommerce Coupon Generator"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:83
+msgid "Bulk generate WooCommerce coupons"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:84
+msgid "Bulk export WooCommerce coupons to CSV"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:85
+msgid "Add usage restrictions to coupons"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:91
+msgid "WooCommerce Gift Cards"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:95
+msgid "Create unlimited gift cards"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:96
+msgid "Email gift cards to customers"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:97
+msgid "Provide refunds to store credit"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:98
+msgid "20+ predefined gift card templates"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:99
+msgid "Category wise template listing"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:100
+msgid "Add custom templates for gift cards"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:101
+msgid "Generate gift cards based on order status"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:102
+msgid "Manage user credit balance"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:103
+msgid "Fixed and custom gift card amounts"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:104
+msgid "Add usage restrictions for gift cards"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:113
+msgid "ECommerce Marketing Automation App"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:115
+msgid "Create signup forms, popups, and automated email campaigns with pre-built workflow templates to capture leads, recover abandoned carts, and grow sales."
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:123
+msgid "Promotion Bundle"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:124
+msgid "WooCommerce Promotion Bundle"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:126
+msgid "Make powerful promotional campaigns with our WooCommerce promotion bundle. Create coupon promotions, set up gift cards, and implement popular product recommendation strategies."
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:128
+msgid "Smart Coupons"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:129
+msgid "Product recommendation"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:130
+msgid "Gift cards"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:134
+#: includes/views/html-hf-othersolutions-page.php:442
+msgid "Save up to 30% off"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:139
+msgid "Privacy Compliance"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:140
+msgid "Ensure compliance with major cookie laws, including, GDPR, CCPA, LGPD, CNIL, and more"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:143
+msgid "GDPR Cookie Consent Plugin (CCPA Ready)"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:147
+msgid "This Google-certified CMP lets you create a customizable cookie banner, manage user consent, and ensure global privacy compliance with automatic script blocking."
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:155
+msgid "EU Order Withdrawal Button Plugin for WooCommerce"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:159
+msgid "Add \"Request Withdrawal\" button to WooCommerce"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:160
+msgid "Supports guest withdrawal option"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:161
+msgid "Two-step confirmation to prevent errors"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:162
+msgid "Full or partial order withdrawal support"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:163
+msgid "Dedicated admin dashboard for all requests"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:164
+msgid "Send email confirmation to customers"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:176
+msgid "Data Import & Export"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:177
+msgid "The best-in-class import, export, and migration solutions for your WooCommerce data"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:186
+msgid "Product Import Export Plugin"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:190
+#: includes/views/html-hf-othersolutions-page.php:210
+#: includes/views/html-hf-othersolutions-page.php:231
+#: includes/views/html-hf-othersolutions-page.php:254
+msgid "Supports Excel, XML, CSV, and TSV file formats"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:191
+#: includes/views/html-hf-othersolutions-page.php:232
+msgid "Schedule automated import and export"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:192
+msgid "Support for multiple product types"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:193
+msgid "Export product images in a separate zip file"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:194
+#: includes/views/html-hf-othersolutions-page.php:215
+#: includes/views/html-hf-othersolutions-page.php:237
+#: includes/views/html-hf-othersolutions-page.php:256
+msgid "Import from URL, Google Sheets, FTP/SFTP"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:195
+#: includes/views/html-hf-othersolutions-page.php:216
+#: includes/views/html-hf-othersolutions-page.php:238
+#: includes/views/html-hf-othersolutions-page.php:257
+msgid "Export to FTP/SFTP"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:196
+msgid "Advanced filters and customizations for import and export"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:197
+#: includes/views/html-hf-othersolutions-page.php:260
+msgid "Add and update data while importing"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:198
+#: includes/views/html-hf-othersolutions-page.php:219
+#: includes/views/html-hf-othersolutions-page.php:241
+#: includes/views/html-hf-othersolutions-page.php:261
+msgid "Maintains action history and debug logs"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:199
+#: includes/views/html-hf-othersolutions-page.php:220
+#: includes/views/html-hf-othersolutions-page.php:242
+#: includes/views/html-hf-othersolutions-page.php:262
+msgid "Compatible with major 3rd-party plugins"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:206
+msgid "Order, Coupon, Subscription Export Import"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:211
+#: includes/views/html-hf-othersolutions-page.php:255
+msgid "Schedule automated import & export"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:212
+msgid "Email customers on order status change"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:213
+msgid "Create users on order import"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:214
+msgid "Filter export by products, order status, email, date, etc"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:217
+#: includes/views/html-hf-othersolutions-page.php:239
+#: includes/views/html-hf-othersolutions-page.php:259
+msgid "Advanced filters and customizations for import & export"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:218
+#: includes/views/html-hf-othersolutions-page.php:240
+msgid "Add & update data while importing"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:227
+msgid "User Import Export Plugin"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:233
+msgid "Customize and send emails to new users on import"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:234
+msgid "Retain user passwords on import/export"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:235
+msgid "Export and import custom fields and third-party plugin fields"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:236
+msgid "Filter by user role, email, date, etc"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:249
+msgid "Import Export Suite for WooCommerce"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:253
+msgid "Import/export Products, Orders, Subscriptions, Coupons, Customers, WordPress Users, Categories & Tags, Reviews"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:258
+msgid "Import & export custom fields and values"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:273
+msgid "Accounting & Invoicing"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:274
+msgid "Automatically generate professional WooCommerce invoices and documents for all your orders"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:277
+msgid "PDF Invoices, Packing Slips, & Credit Notes"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:281
+msgid "Automatically generate, customize, and manage professional WooCommerce PDF invoices, packing slips, and credit notes with advanced automation and tax compliance features."
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:288
+msgid "Shipping Labels, Dispatch Labels, & Delivery Notes"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:292
+msgid "Create delivery notes, shipping & dispatch labels"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:293
+msgid "Enable customers to print the documents from order emails"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:294
+msgid "Customize shipping label size"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:295
+msgid "Add multiple shipping labels on one page"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:296
+#: includes/views/html-hf-othersolutions-page.php:314
+msgid "Show product variation data"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:297
+msgid "Add extra product & order data fields"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:298
+msgid "Pre-built layouts & customizable templates"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:299
+msgid "Group products by 'Category'"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:300
+msgid "Sort products based on Name or SKU"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:301
+#: includes/views/html-hf-othersolutions-page.php:318
+#: includes/views/html-hf-othersolutions-page.php:348
+#: includes/views/html-hf-othersolutions-page.php:367
+msgid "Multilingual support"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:307
+msgid "WooCommerce Picklists plugin"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:311
+msgid "Bulk print picklists from the admin order page"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:312
+msgid "Automatically email picklists based on order status"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:313
+msgid "Create or customize picklist templates"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:315
+msgid "Group products in picklist by order/category"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:316
+msgid "Add product meta fields & attributes"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:317
+msgid "Exclude virtual products from picklists"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:324
+msgid "Customizer for WooCommerce PDF Invoices"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:328
+msgid "Drag-and-drop easy customization"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:329
+msgid "Advanced visual and code editor"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:330
+#: includes/views/html-hf-othersolutions-page.php:360
+msgid "Easy invoice layout customization"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:331
+msgid "Customize individual elements using block editors"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:332
+msgid "View live preview of customization"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:333
+msgid "Change color, text, background, border & more"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:339
+msgid "WooCommerce Address Labels plugin"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:343
+msgid "Generate 'Shipping Address', 'Billing Address', 'From Address', and 'Return Address' labels"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:344
+msgid "Customize label sizes"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:345
+msgid "Bulk print address labels"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:346
+msgid "Offers built-in label templates"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:347
+msgid "Change address label layout"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:354
+#: includes/views/html-hf-othersolutions-page.php:438
+msgid "Proforma Invoice"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:358
+msgid "Create proforma invoices automatically"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:359
+msgid "Pre-built proforma invoice layouts"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:361
+msgid "Attach proforma invoice PDF to order emails"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:362
+msgid "Allow customers to print invoices"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:363
+msgid "Set custom proforma invoice number"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:364
+msgid "Add additional product & order data fields"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:365
+msgid "Attach special notes with proforma invoices"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:366
+msgid "Attach transport & sales terms"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:373
+msgid "QR Code Add-on for WooCommerce PDF Invoices"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:377
+msgid "Assign QR codes to all generated invoices"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:378
+msgid "Create QR code that reads order or invoice number"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:379
+msgid "Add custom data to invoices"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:380
+msgid "Compatible with WooCommerce PDF Invoice, Packing Slip & Credit Note (Premium)"
 msgstr ""
 
 #: includes/views/html-hf-othersolutions-page.php:381
-msgid "Installed"
+msgid "Compatible with WooCommerce PDF Invoices, Packing Slips, Delivery Notes, and Shipping Labels (Free)"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:387
+msgid "WooCommerce Request a Quote"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:391
+msgid "Add quote button to the product & shop pages"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:392
+msgid "Enable quotation request for selected products"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:393
+msgid "Automatically send quotes to users"
 msgstr ""
 
 #: includes/views/html-hf-othersolutions-page.php:394
-msgid "Get Free Plugin"
+msgid "Disable guest users from asking for quote"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:395
+msgid "Hide prices and 'add to cart' button"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:396
+msgid "Automatic email alerts for admin & users"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:397
+msgid "Easy button and form customization"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:398
+msgid "Set quote expiry period"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:399
+msgid "Limit spams with reCAPTCHA"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:406
+msgid "Sequential Order Numbers"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:410
+msgid "Auto reset sequence per month/year etc"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:411
+msgid "Add a custom suffix for order numbers"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:412
+msgid "Date suffix in order numbers"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:413
+msgid "Custom sequence for free orders"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:414
+msgid "Increment sequence in custom series"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:415
+msgid "More order number templates"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:426
+msgid "Invoice Bundle"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:427
+msgid "All in one Invoice bundle"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:429
+msgid "A complete suite of invoices and shipping documents bundle to create and print PDF invoices, packing slips, shipping and delivery documents in WooCommerce."
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:431
+msgid "Invoice"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:432
+msgid "Packing Slip"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:433
+msgid "Address Labels"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:434
+msgid "Dispatch Labels"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:435
+msgid "Shipping Labels"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:436
+msgid "Delivery Notes"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:437
+msgid "Picklists"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:510
+msgid "You're all set!"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:511
+msgid "All recommended plugins are already active on your store."
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:553
+#: includes/views/market.php:29
+msgid "30 Day Money Back Guarantee"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:554
+msgid "30 Day No Risk Money Back Guarantee"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:559
+msgid "99% Satisfaction Rating"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:560
+msgid "Fast Support with 99% Satisfaction Rating"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:593
+#: includes/views/html-hf-othersolutions-page.php:704
+msgid "5 out of 5 stars"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:611
+#: includes/views/html-hf-othersolutions-page.php:767
+#: includes/views/html-hf-othersolutions-page.php:900
+msgid "Activate"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:619
+#: includes/views/html-hf-othersolutions-page.php:775
+msgid "Get premium"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:752
+msgid "Show More"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:753
+msgid "Show Less"
+msgstr ""
+
+#. translators: 1: strikethrough original price, 2: bold sale price, 3: green savings text
+#: includes/views/html-hf-othersolutions-page.php:831
+msgid "Total: <s>%1$s</s> <strong>%2$s</strong> <span class=\"wt-ciew-os-savings\">(%3$s)</span>"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:848
+msgid "View Bundle"
+msgstr ""
+
+#: includes/views/html-hf-othersolutions-page.php:907
+msgid "Try Now"
 msgstr ""
 
 #: includes/views/html-wf-help-guide.php:31
@@ -1018,10 +1651,6 @@ msgstr ""
 
 #: includes/views/market.php:17
 msgid "Thanks for the review."
-msgstr ""
-
-#: includes/views/market.php:29
-msgid "30 Day Money Back Guarantee"
 msgstr ""
 
 #: includes/views/market.php:30
@@ -1086,68 +1715,76 @@ msgstr ""
 msgid "Enable FTP"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:116
+#: includes/views/settings/html-hf-settings-products.php:86
+msgid "Leave blank to keep the existing password."
+msgstr ""
+
+#: includes/views/settings/html-hf-settings-products.php:89
+msgid "Clear saved password"
+msgstr ""
+
+#: includes/views/settings/html-hf-settings-products.php:122
 msgid "Export Path"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:126
+#: includes/views/settings/html-hf-settings-products.php:132
 msgid "Export Filename"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:129
+#: includes/views/settings/html-hf-settings-products.php:135
 msgid "For example sample.csv"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:137
+#: includes/views/settings/html-hf-settings-products.php:143
 msgid "Automatically Export WordPress Comments"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:141
-#: includes/views/settings/html-hf-settings-products.php:184
+#: includes/views/settings/html-hf-settings-products.php:147
+#: includes/views/settings/html-hf-settings-products.php:190
 msgid "Disabled"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:142
-#: includes/views/settings/html-hf-settings-products.php:185
+#: includes/views/settings/html-hf-settings-products.php:148
+#: includes/views/settings/html-hf-settings-products.php:191
 msgid "Enabled"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:149
+#: includes/views/settings/html-hf-settings-products.php:155
 msgid "Export Start Time"
 msgstr ""
 
 #. translators: %s is the scheduled time
 #. translators: %s is the scheduled time.
-#: includes/views/settings/html-hf-settings-products.php:157
-#: includes/views/settings/html-hf-settings-products.php:208
+#: includes/views/settings/html-hf-settings-products.php:163
+#: includes/views/settings/html-hf-settings-products.php:214
 msgid "Local time is <code>%s</code>."
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:161
-#: includes/views/settings/html-hf-settings-products.php:212
+#: includes/views/settings/html-hf-settings-products.php:167
+#: includes/views/settings/html-hf-settings-products.php:218
 msgid "Enter like 6:18pm or 12:27am"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:166
+#: includes/views/settings/html-hf-settings-products.php:172
 msgid "Export Interval [ Minutes ]"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:180
+#: includes/views/settings/html-hf-settings-products.php:186
 msgid "Automatically Import WordPress Comments"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:200
+#: includes/views/settings/html-hf-settings-products.php:206
 msgid "Import Start Time"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:217
+#: includes/views/settings/html-hf-settings-products.php:223
 msgid "Import Interval [ Minutes ]"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:225
+#: includes/views/settings/html-hf-settings-products.php:231
 msgid "Update Comment if exist"
 msgstr ""
 
-#: includes/views/settings/html-hf-settings-products.php:259
+#: includes/views/settings/html-hf-settings-products.php:265
 msgid "Save Settings"
 msgstr ""
