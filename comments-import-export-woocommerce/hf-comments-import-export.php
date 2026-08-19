@@ -6,7 +6,7 @@
  * Description: Import and Export WordPress Comments From and To your Website.
  * Author: WebToffee
  * Author URI: https://www.webtoffee.com/
- * Version: 2.5.2
+ * Version: 2.5.3
  * Requires at least: 4.6
  * Requires PHP: 7.0
  * Text Domain: comments-import-export-woocommerce
@@ -30,7 +30,7 @@ if (!defined('HW_CMT_CSV_IM_EX')) {
 
 if (!defined('WBTE_CMT_IMP_EXP_VERSION')) {
 
-    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.2');
+    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.3');
 }
 
 define('HF_CMT_IM_EX_PATH_URL',  plugin_dir_url(__FILE__));
@@ -41,7 +41,7 @@ if (!function_exists('hf_cmt_impexpcsv_load_textdomain')) {
         load_plugin_textdomain(
             'comments-import-export-woocommerce',
             false,
-            dirname(plugin_basename(__FILE__)) . '/lang/'
+            dirname(plugin_basename(__FILE__)) . '/languages/'
         );
     }
 }
@@ -238,16 +238,16 @@ require_once(ABSPATH."wp-admin/includes/plugin.php");
                         
                         if (!get_option('wcie_wt_plugin_reviewed')) {
                             
-                            $footer_text = wp_kses_post(sprintf(
-                                // Translators: %1$s is the link to the plugin review page with 5 stars symbol.
-                                __('If you like the plugin please leave us a %1$s review.', 'comments-import-export-woocommerce'), '<a href="https://wordpress.org/support/plugin/comments-import-export-woocommerce/reviews#new-post" target="_blank" class="wt-review-link" data-rated="' . esc_attr__('Thanks :)', 'comments-import-export-woocommerce') . '">&#9733;&#9733;&#9733;&#9733;&#9733;</a>'
-                            ));
+                            // Translators: %1$s is the link to the plugin review page with 5 stars symbol.
+                            $review_text = __( 'If you like the plugin please leave us a %1$s review.', 'comments-import-export-woocommerce' );
 
-                            // $user_js = "jQuery( 'a.wt-review-link' ).on( 'click', function() {
-                            //                jQuery.post( '" . esc_url(admin_url("admin-ajax.php")) . "', { action: 'wcie_wt_review_plugin' } );
-                            //                jQuery( this ).parent().text( jQuery( this ).data( 'rated' ) );
-                            //             });";
-                            // $js = "<!-- User Import JavaScript -->\n<script type=\"text/javascript\">\njQuery(function($) { " . esc_js( $user_js ) . "});\n</script>\n";
+                            $stars_link = sprintf(
+                                '<a href="https://wordpress.org/support/plugin/comments-import-export-woocommerce/reviews#new-post" target="_blank" class="wt-review-link" data-rated="%s">%s</a>',
+                                esc_attr__( 'Thanks :)', 'comments-import-export-woocommerce' ),
+                                str_repeat( '&#9733;', 5 )
+                            );
+
+                            $footer_text = wp_kses_post( sprintf( $review_text, $stars_link ) );
                         } else {
                             $footer_text = __('Thank you for your review.', 'comments-import-export-woocommerce');
                         }
