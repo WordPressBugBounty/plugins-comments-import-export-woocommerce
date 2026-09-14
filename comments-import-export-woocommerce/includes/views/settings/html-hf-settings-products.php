@@ -206,7 +206,7 @@ if ($scheduled_import_timestamp = wp_next_scheduled('hw_cmt_csv_im_ex_auto_impor
                         <label for="auto_import_start_time"><?php esc_html_e('Import Start Time', 'comments-import-export-woocommerce'); ?></label>
                     </th>
                     <td>
-                        <input type="text" name="auto_import_start_time" id="auto_export_start_time"  value="<?php echo esc_attr($auto_import_start_time); ?>"/>
+                        <input type="text" name="auto_import_start_time" id="auto_import_start_time"  value="<?php echo esc_attr($auto_import_start_time); ?>"/>
                         <br/>
                         <span class="description">
                             <?php 
@@ -223,7 +223,7 @@ if ($scheduled_import_timestamp = wp_next_scheduled('hw_cmt_csv_im_ex_auto_impor
                         <label for="auto_import_interval"><?php esc_html_e('Import Interval [ Minutes ]', 'comments-import-export-woocommerce'); ?></label>
                     </th>
                     <td>
-                        <input type="text" name="auto_import_interval" id="auto_export_interval"  value="<?php echo esc_attr($auto_import_interval); ?>"  />
+                        <input type="text" name="auto_import_interval" id="auto_import_interval"  value="<?php echo esc_attr($auto_import_interval); ?>"  />
                     </td>
                 </tr>
                 <tr>

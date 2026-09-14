@@ -152,6 +152,33 @@ class HW_Cmt_ImpExpCsv_Exporter
             }
         }
 
+        // Defense-in-depth: non-moderators may only export comments on their own posts.
+        // This guard runs even if a filter re-opens the capability gate, and is skipped
+        // for cron runs (which execute without a user context).
+        if ( ! wp_doing_cron() && ! current_user_can( 'moderate_comments' ) ) {
+            $user_post_ids = get_posts(
+                array(
+                    'author'         => get_current_user_id(),
+                    'post_status'    => 'any',
+                    'posts_per_page' => -1,
+                    'fields'         => 'ids',
+                )
+            );
+            if ( empty( $user_post_ids ) ) {
+                wp_die(
+                    esc_html__( 'You do not have sufficient permissions to access this page.', 'comments-import-export-woocommerce' ),
+                    '',
+                    array( 'response' => 403 )
+                );
+            }
+            if ( isset( $args['post__in'] ) && ! empty( $args['post__in'] ) ) {
+                $requested     = is_array( $args['post__in'] ) ? $args['post__in'] : explode( ',', $args['post__in'] );
+                $user_post_ids = array_intersect( array_map( 'intval', $requested ), $user_post_ids );
+            }
+            $args['post__in'] = $user_post_ids;
+            $args['status']   = 'approve';
+        }
+
         $args = apply_filters('product_Comments_csv_product_export_args', $args);
 
         global $wpdb;
@@ -222,12 +249,16 @@ class HW_Cmt_ImpExpCsv_Exporter
                 continue;
             }
 
-            $temp_head = esc_attr($user_columns_name[$column]);
+            if ($export_columns && !in_array($column, $export_columns)) {
+                continue;
+            }
+
+            $header_name = isset($user_columns_name[$column]) ? $user_columns_name[$column] : $column;
+            $temp_head = esc_attr($header_name);
             if (strpos($temp_head, 'yoast') === false) {
                 $temp_head = ltrim($temp_head, '_');
             }
-            if (!$export_columns || in_array($column, $export_columns))
-                $row[] = $temp_head;
+            $row[] = $temp_head;
         }
 
         if (!$export_columns || in_array('meta', $export_columns)) {
@@ -319,9 +350,8 @@ class HW_Cmt_ImpExpCsv_Exporter
                         } elseif (isset($comment->$column) && !is_array($comments[0]->$column)) {
                             if ($column === 'post_title') {
                                 $row[] = sanitize_text_field($comment->$column);
-                            } elseif ('comment_content' === $column) {
-                                $row[] = self::format_data(' ' . $comment->$column); // for avoid vulnerable to Remote Command Execution
                             } else {
+                                // format_data() -> escape_data() already prefixes formula triggers (=, +, -, @) with a single quote.
                                 $row[] = self::format_data($comment->$column);
                             }
                         } else {

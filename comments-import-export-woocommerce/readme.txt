@@ -5,7 +5,7 @@ Tags: comments import, comments export, wordpress comments, wordpress comments i
 Requires at least: 4.6
 Tested up to: 7.1
 Requires PHP: 7.0
-Stable tag: 2.5.3
+Stable tag: 2.5.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -93,17 +93,15 @@ No. The plugin only supports the import and export of post/article comments. For
 
 == Changelog ==
 
-= 2.5.3 2026-08-18 =
-* [Compatibility] - Tested OK with WordPress 7.1
-* [Compatibility] – Tested OK with WooCommerce 11.0.1
-* [Update] – Translation updates.
+= 2.5.4 2026-09-14 =
+* [Security] - Fixed an access control issue that allowed Author-role users to export restricted comment data. Reported by a0yark via WPScan.
+* [Compatibility] - Tested OK with WooCommerce 11.1.
 
 [See changelog for all versions](https://plugins.svn.wordpress.org/comments-import-export-woocommerce/trunk/changelog.txt)
 
 
 == Upgrade Notice ==
 
-= 2.5.3 =
-* [Compatibility] - Tested OK with WordPress 7.1
-* [Compatibility] – Tested OK with WooCommerce 11.0.1
-* [Update] – Translation updates.
+= 2.5.4 =
+* [Security] - Fixed an access control issue that allowed Author-role users to export restricted comment data. Reported by a0yark via WPScan.
+* [Compatibility] - Tested OK with WooCommerce 11.1.

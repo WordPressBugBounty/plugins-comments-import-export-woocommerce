@@ -10,7 +10,7 @@
     <?php } else { ?>
         <input type="hidden" name="profile" value="<?php echo esc_attr($this->profile); ?>" />
     <?php } ?>
-    <p><?php esc_html_e('Here you can map your imported columns to product data fields.', 'comments-import-export-woocommerce'); ?></p>
+    <p><?php esc_html_e('Here you can map your imported columns to comment data fields.', 'comments-import-export-woocommerce'); ?></p>
     <table class="widefat widefat_importer">
         <thead>
             <tr>
@@ -38,7 +38,7 @@
                 $evaluation_value = stripslashes($evaluation_value);
                 $values = explode('|', $value);
                 $value = $values[0];
-                $tool_tip = isset($values[1]) ? $value[1] : '';
+                $tool_tip = isset($values[1]) ? $values[1] : '';
             ?>
                 <tr>
                     <td width="25%">

@@ -2,20 +2,20 @@
 
 $ftp_server = '';
 $ftp_user = '';
-$ftp_password = '';
 $use_ftps = '';
 $enable_ftp_ie = '';
 $ftp_server_path = '';
 $use_pasv = '';
+$has_saved_ftp_password = false;
 if (!empty($ftp_settings)) {
 	$ftp_server = !empty($ftp_settings['ftp_server']) ? $ftp_settings['ftp_server'] : '';
 	$ftp_user = !empty($ftp_settings['ftp_user']) ? $ftp_settings['ftp_user'] : '';
-	$ftp_password = !empty($ftp_settings['ftp_password']) ? $ftp_settings['ftp_password'] : '';
 	$ftp_port = !empty($ftp_settings['ftp_port']) ? $ftp_settings['ftp_port'] : 21;
 	$use_ftps = !empty($ftp_settings['use_ftps']) ? $ftp_settings['use_ftps'] : '';
 	$use_pasv = !empty($ftp_settings['use_pasv']) ? $ftp_settings['use_pasv'] : '';
 	$enable_ftp_ie = !empty($ftp_settings['enable_ftp_ie']) ? $ftp_settings['enable_ftp_ie'] : '';
 	$ftp_server_path = !empty($ftp_settings['ftp_server_path']) ? $ftp_settings['ftp_server_path'] : '';
+	$has_saved_ftp_password = !empty($ftp_settings['ftp_password']);
 }
 
 ?>
@@ -84,7 +84,14 @@ if (!empty($ftp_settings)) {
 										<label for="ftp_password"><?php esc_html_e('FTP Password', 'comments-import-export-woocommerce'); ?></label>
 									</th>
 									<td>
-										<input type="password" name="ftp_password" id="ftp_password" value="<?php echo esc_attr($ftp_password); ?>" class="input-text" />
+										<input type="password" name="ftp_password" id="ftp_password" value="" class="input-text" autocomplete="new-password" />
+										<?php if ($has_saved_ftp_password) : ?>
+											<p class="description"><?php esc_html_e('Leave blank to keep the existing password.', 'comments-import-export-woocommerce'); ?></p>
+											<label>
+												<input type="checkbox" name="clear_ftp_password" value="1" />
+												<?php esc_html_e('Clear saved password', 'comments-import-export-woocommerce'); ?>
+											</label>
+										<?php endif; ?>
 									</td>
 								</tr>
 								<tr>

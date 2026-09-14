@@ -6,7 +6,7 @@
  * Description: Import and Export WordPress Comments From and To your Website.
  * Author: WebToffee
  * Author URI: https://www.webtoffee.com/
- * Version: 2.5.3
+ * Version: 2.5.4
  * Requires at least: 4.6
  * Requires PHP: 7.0
  * Text Domain: comments-import-export-woocommerce
@@ -30,7 +30,7 @@ if (!defined('HW_CMT_CSV_IM_EX')) {
 
 if (!defined('WBTE_CMT_IMP_EXP_VERSION')) {
 
-    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.3');
+    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.4');
 }
 
 define('HF_CMT_IM_EX_PATH_URL',  plugin_dir_url(__FILE__));
@@ -208,19 +208,8 @@ require_once(ABSPATH."wp-admin/includes/plugin.php");
                 }
 
                 public static function hf_user_permission() {
-                    // Check if user has rights to export
-                    $current_user = wp_get_current_user();
-                    $current_user->roles = apply_filters('hf_add_user_roles', $current_user->roles);
-                    $current_user->roles = array_unique($current_user->roles);
-                    $user_ok = false;
-                    $wf_roles = apply_filters('hf_user_permission_roles', array('administrator', 'shop_manager', 'editor', 'author'));
-                    if ($current_user instanceof WP_User) {
-                        $can_users = array_intersect($wf_roles, $current_user->roles);
-                        if (!empty($can_users) || is_super_admin($current_user->ID)) {
-                            $user_ok = true;
-                        }
-                    }
-                    return $user_ok;
+                    $cap = apply_filters( 'hf_user_permission_capability', 'moderate_comments' );
+                    return current_user_can( $cap );
                 }
                 
                 public function WT_admin_footer_text($footer_text) {

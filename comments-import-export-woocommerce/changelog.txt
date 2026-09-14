@@ -1,6 +1,10 @@
 
 == Changelog ==
 
+= 2.5.4 2026-09-14 =
+* [Security] - Fixed an access control issue that allowed Author-role users to export restricted comment data. Reported by a0yark via WPScan.
+* [Compatibility] - Tested OK with WooCommerce 11.1.
+
 = 2.5.3 2026-08-18 =
 * [Compatibility] - Tested OK with WordPress 7.1
 * [Compatibility] – Tested OK with WooCommerce 11.0.1

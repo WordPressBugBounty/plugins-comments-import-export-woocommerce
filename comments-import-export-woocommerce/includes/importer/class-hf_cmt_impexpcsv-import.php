@@ -97,7 +97,7 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
             case 4:
                 // Strict nonce and permission check
                 check_admin_referer( HW_CMT_IMP_EXP_ID, 'wt_nonce' );
-                if ( ! HW_Product_Comments_Import_Export_CSV::hf_user_permission() ) {
+                if ( ! current_user_can( 'import' ) ) {
                     wp_die(
                         esc_html__( 'Access Denied', 'comments-import-export-woocommerce' ),
                         esc_html__( 'Error', 'comments-import-export-woocommerce' ),
@@ -828,6 +828,18 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                 <?php
             }
 
+            // wp_import_handle_upload() appends ".txt" to the filename before saving, so we must
+            // validate the ORIGINAL uploaded filename here (before that mutation) to enforce a .csv-only rule.
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verification already done in the dispatch() method.
+            $original_name = isset( $_FILES['import']['name'] ) ? sanitize_file_name( wp_unslash( $_FILES['import']['name'] ) ) : ''; // @codingStandardsIgnoreLine.
+            $original_ext  = strtolower( pathinfo( $original_name, PATHINFO_EXTENSION ) );
+            if ( 'csv' !== $original_ext ) {
+                echo '<p><strong>' . esc_html__( 'Sorry, there has been an error.', 'comments-import-export-woocommerce' ) . '</strong><br />';
+                echo esc_html__( 'Invalid file type. Please upload a valid CSV file.', 'comments-import-export-woocommerce' );
+                echo '&nbsp;<a href="' . esc_url( wp_get_referer() ) . '">' . esc_html__( 'Back', 'comments-import-export-woocommerce' ) . ' </a>';
+                echo '</p>';
+                return false;
+            }
 
             $file = wp_import_handle_upload();
 
@@ -964,9 +976,24 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
             }
             if (!empty($post['comment_date'])) {
                 $postdata['comment_date'] = get_date_from_gmt( gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date'] ) ) );
+            } else {
+                // Heal legacy rows previously imported without a date (stored as 0000-00-00, NULL, or any unparseable value).
+                global $wpdb;
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $existing_date = $wpdb->get_var( $wpdb->prepare( "SELECT comment_date FROM {$wpdb->comments} WHERE comment_ID = %d", $post_id ) );
+                if ( empty( $existing_date ) || strtotime( $existing_date ) <= 0 ) {
+                    $postdata['comment_date'] = current_time( 'mysql' );
+                }
             }
             if (!empty($post['comment_date_gmt'])) {
                 $postdata['comment_date_gmt'] = gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date_gmt'] ) );
+            } else {
+                global $wpdb;
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $existing_date_gmt = $wpdb->get_var( $wpdb->prepare( "SELECT comment_date_gmt FROM {$wpdb->comments} WHERE comment_ID = %d", $post_id ) );
+                if ( empty( $existing_date_gmt ) || strtotime( $existing_date_gmt ) <= 0 ) {
+                    $postdata['comment_date_gmt'] = current_time( 'mysql', 1 );
+                }
             }
             if (!empty($post['comment_author_email'])) {
                 $postdata['comment_author_email'] = $post['comment_author_email'];
@@ -997,7 +1024,7 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
             if (sizeof($postdata) > 1) {
                 global $wpdb;
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                $result = $wpdb->update('wp_comments', $postdata, array('comment_ID' => $post_id));
+                $result = $wpdb->update($wpdb->comments, $postdata, array('comment_ID' => $post_id));
             }
             if (!empty($post['postmeta']) && is_array($post['postmeta'])) { //update data in commentmeta table
                 foreach ($post['postmeta'] as $meta) {
@@ -1047,8 +1074,8 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
             $postdata = array(
                 'comment_ID' => $processing_product_id,
                 'comment_post_ID' => $post['comment_post_ID'],
-                'comment_date' => ! empty( $post['comment_date'] ) ? get_date_from_gmt( gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date'] ) ) ) : '',
-                'comment_date_gmt' => ! empty( $post['comment_date_gmt'] ) ? gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date_gmt'] ) ) : '',
+                'comment_date' => ! empty( $post['comment_date'] ) ? get_date_from_gmt( gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date'] ) ) ) : current_time( 'mysql' ),
+                'comment_date_gmt' => ! empty( $post['comment_date_gmt'] ) ? gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date_gmt'] ) ) : current_time( 'mysql', 1 ),
                 'comment_author' => $post['comment_author'],
                 'comment_author_email' => $post['comment_author_email'],
                 'comment_author_url' => $post['comment_author_url'],
@@ -1064,7 +1091,7 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                 if (sizeof($postdata) > 1) {
                     global $wpdb;
                     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                    $updated = $wpdb->update('wp_comments', $postdata, array('comment_ID' => $post['comment_ID']));
+                    $updated = $wpdb->update($wpdb->comments, $postdata, array('comment_ID' => $post['comment_ID']));
                     if (!$updated) {
                         if (!empty($post['comment_ID'])) {
                             $postdata['comment_ID'] = $post['comment_ID'];
@@ -1248,9 +1275,13 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verification already done in the dispatch() method.
         $enable_ftp_ie = !empty($_POST['enable_ftp_ie']); // @codingStandardsIgnoreLine.
 
+        $settings_in_db = get_option('hw_shipment_tracking_importer_ftp', []);
+        if (!is_array($settings_in_db)) {
+            $settings_in_db = [];
+        }
+
         // Update the setting early if FTP is disabled
         if (!$enable_ftp_ie) {
-            $settings_in_db = get_option('hw_shipment_tracking_importer_ftp', []);
             $settings_in_db['enable_ftp_ie'] = false;
             update_option('hw_shipment_tracking_importer_ftp', $settings_in_db);
             return false;
@@ -1260,11 +1291,22 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
 
         // @codingStandardsIgnoreStart
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verification already done in the dispatch() method.
-        $ftp_server = !empty($_POST['ftp_server']) ? sanitize_text_field(wp_unslash(rtrim($_POST['ftp_server'], "-"))) : ''; 
+        $ftp_server = !empty($_POST['ftp_server']) ? sanitize_text_field(wp_unslash(rtrim($_POST['ftp_server'], "-"))) : '';
         $ftp_server_path = !empty($_POST['ftp_server_path']) ? sanitize_text_field(wp_unslash($_POST['ftp_server_path'])) : '';
         $ftp_user = !empty($_POST['ftp_user']) ? sanitize_text_field(wp_unslash($_POST['ftp_user'])) : '';
         $ftp_port = !empty($_POST['ftp_port']) ? absint(wp_unslash($_POST['ftp_port'])) : 21;
-        $ftp_password = !empty($_POST['ftp_password']) ? sanitize_text_field(wp_unslash($_POST['ftp_password'])) : '';
+        // The password field is intentionally rendered blank in the form to avoid echoing the stored value.
+        // Mirror the Settings page: preserve the saved password when the field is blank, or wipe it if
+        // the user ticked "Clear saved password".
+        $existing_ftp_password = isset($settings_in_db['ftp_password']) ? $settings_in_db['ftp_password'] : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verification already done in the dispatch() method.
+        $clear_ftp_password    = !empty($_POST['clear_ftp_password']);
+        $ftp_password          = !empty($_POST['ftp_password']) ? sanitize_text_field(wp_unslash($_POST['ftp_password'])) : '';
+        if ($clear_ftp_password) {
+            $ftp_password = '';
+        } elseif ('' === $ftp_password) {
+            $ftp_password = $existing_ftp_password;
+        }
         $use_ftps = !empty($_POST['use_ftps']);
         $use_pasv = !empty($_POST['use_pasv']);
         // @codingStandardsIgnoreEnd
@@ -1426,7 +1468,23 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
         $bytes = apply_filters('import_upload_size_limit', wp_max_upload_size());
         $size = size_format($bytes);
         $upload_dir = wp_upload_dir();
+
+        // The Import page has always used its own option store (hw_shipment_tracking_importer_ftp),
+        // separate from the Settings page (woocommerce_HW_CMT_IMP_EXP_ID_settings).
+        // Fall back to the settings-page store so users who configured FTP there see it prefilled here too.
         $ftp_settings = get_option('hw_shipment_tracking_importer_ftp');
+        if (!is_array($ftp_settings)) {
+            $ftp_settings = array();
+        }
+        $settings_page_ftp = get_option('woocommerce_' . HW_CMT_IMP_EXP_ID . '_settings');
+        if (is_array($settings_page_ftp)) {
+            $ftp_fields = array('ftp_server', 'ftp_user', 'ftp_password', 'ftp_port', 'use_ftps', 'use_pasv', 'enable_ftp_ie', 'ftp_server_path');
+            foreach ($ftp_fields as $field) {
+                if (empty($ftp_settings[$field]) && isset($settings_page_ftp[$field])) {
+                    $ftp_settings[$field] = $settings_page_ftp[$field];
+                }
+            }
+        }
         include('views/html-hf-import-greeting.php');
     }
 

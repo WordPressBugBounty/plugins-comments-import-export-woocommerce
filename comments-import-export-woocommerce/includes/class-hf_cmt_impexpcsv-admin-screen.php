@@ -41,10 +41,10 @@ class HW_Cmt_ImpExpCsv_Admin_Screen {
     }
 
     public function process_ajax_export_single_comment() {
-        
-        $nonce = isset($_GET['_wpnonce']) ? sanitize_text_field(wp_unslash($_GET['_wpnonce'])) : '';
-        if (!empty($nonce) && !wp_verify_nonce($nonce,'comments-import-export-woocommerce') || !HW_Product_Comments_Import_Export_CSV::hf_user_permission()) {
-            wp_die(esc_html__('You do not have sufficient permissions to access this page.', 'comments-import-export-woocommerce'));
+
+        if ( ! check_ajax_referer( 'comments-import-export-woocommerce', '_wpnonce', false )
+            || ! HW_Product_Comments_Import_Export_CSV::hf_user_permission() ) {
+            wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'comments-import-export-woocommerce' ) );
         }
 
         $comment_ID = !empty($_GET['comment_ID']) ? absint(wp_unslash($_GET['comment_ID'])) : '';
@@ -73,7 +73,7 @@ class HW_Cmt_ImpExpCsv_Admin_Screen {
         $page = add_comments_page(
             esc_html__('Comments Im-Ex', 'comments-import-export-woocommerce'),
             __('Comments Im-Ex', 'comments-import-export-woocommerce'),
-            apply_filters('product_reviews_csv_product_role', 'edit_posts'),
+            apply_filters('product_reviews_csv_product_role', 'moderate_comments'),
             'hw_cmt_csv_im_ex',
             array($this, 'output')
         );

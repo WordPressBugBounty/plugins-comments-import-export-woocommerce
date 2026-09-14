@@ -333,7 +333,7 @@ class HW_CSV_Parser
 		$return = '';
 		if (!$posts_that_exist) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$inserted_id = $wpdb->insert('wp_comments', array('comment_ID' =>  $id, 'comment_type' => 'comment'));
+			$inserted_id = $wpdb->insert($wpdb->comments, array('comment_ID' =>  $id, 'comment_type' => 'comment'));
 			if ($inserted_id) {
 				$return = $id;
 			}

@@ -107,45 +107,51 @@
                 </th>
                 <td>
                     <input type="text" name="delimiter" id="v_delimiter" placeholder="<?php esc_html_e(',', 'comments-import-export-woocommerce'); ?>" class="input-text" />
-                    <p style="font-size: 12px"><?php esc_html_e('Column seperator for exported file ( default comma )', 'comments-import-export-woocommerce'); ?></p>
+                    <p style="font-size: 12px"><?php esc_html_e('Column separator for exported file ( default comma )', 'comments-import-export-woocommerce'); ?></p>
                 </td>
             </tr>
             <tr>
                 <th>
                     <label for="v_columns"><?php esc_html_e('Columns', 'comments-import-export-woocommerce'); ?></label>
                 </th>
-            <table id="datagrid">
-                <th style="text-align: left;">
-                    <label for="v_columns"><?php esc_html_e('Column', 'comments-import-export-woocommerce'); ?></label>
-                </th>
-                <th style="text-align: left;">
-                    <label for="v_columns_name"><?php esc_html_e('Column Name', 'comments-import-export-woocommerce'); ?></label>
-                </th>
-
-                <?php
-                foreach ($post_columns as $pkey => $pcolumn) {
-                    $ena = ($pkey == 'comment_alter_id') ? 'style="display:none;"' : '';
-                    $readonly = (in_array($pkey, array('comment_meta')) ? 'readonly' : '');
-                    ?>
-                    <tr <?php echo esc_attr($ena); ?> >
-                        <td>
-
-                            <input name= "columns[<?php echo esc_attr($pkey); ?>]" type="checkbox"  value="<?php echo esc_attr($pkey); ?>" checked>
-                            <label for="columns[<?php echo esc_attr($pkey); ?>]"><?php echo esc_html($pcolumn); ?></label>
-                        </td>
-                        <td>
+                <td>
+                    <table id="datagrid">
+                        <thead>
+                            <tr>
+                                <th style="text-align: left;">
+                                    <label for="v_columns"><?php esc_html_e('Column', 'comments-import-export-woocommerce'); ?></label>
+                                </th>
+                                <th style="text-align: left;">
+                                    <label for="v_columns_name"><?php esc_html_e('Column Name', 'comments-import-export-woocommerce'); ?></label>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
                             <?php
-                            $tmpkey = $pkey;
-                            if (strpos($pkey, 'yoast') === false) {
-                                $tmpkey = ltrim($pkey, '_');
-                            }
-                            ?>
-                            <input type="text" name="columns_name[<?php echo esc_attr($pkey); ?>]"  value="<?php echo esc_attr($tmpkey); ?>" class="input-text" <?php echo esc_attr($readonly) ?>/>
-                        </td>
-                    </tr>
-                <?php } ?>
-
-            </table><br/>
+                            foreach ($post_columns as $pkey => $pcolumn) {
+                                $row_style = ($pkey == 'comment_alter_id') ? 'display:none;' : '';
+                                $readonly  = (in_array($pkey, array('comment_meta')) ? 'readonly' : '');
+                                ?>
+                                <tr<?php echo $row_style ? ' style="' . esc_attr($row_style) . '"' : ''; ?>>
+                                    <td>
+                                        <input name= "columns[<?php echo esc_attr($pkey); ?>]" type="checkbox"  value="<?php echo esc_attr($pkey); ?>" checked>
+                                        <label for="columns[<?php echo esc_attr($pkey); ?>]"><?php echo esc_html($pcolumn); ?></label>
+                                    </td>
+                                    <td>
+                                        <?php
+                                        $tmpkey = $pkey;
+                                        if (strpos($pkey, 'yoast') === false) {
+                                            $tmpkey = ltrim($pkey, '_');
+                                        }
+                                        ?>
+                                        <input type="text" name="columns_name[<?php echo esc_attr($pkey); ?>]"  value="<?php echo esc_attr($tmpkey); ?>" class="input-text" <?php echo esc_attr($readonly) ?>/>
+                                    </td>
+                                </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                    <br/>
+                </td>
             </tr>
 
 
