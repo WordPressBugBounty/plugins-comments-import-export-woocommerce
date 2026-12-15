@@ -6,7 +6,7 @@
  * Description: Import and Export WordPress Comments From and To your Website.
  * Author: WebToffee
  * Author URI: https://www.webtoffee.com/
- * Version: 2.5.4
+ * Version: 2.5.5
  * Requires at least: 4.6
  * Requires PHP: 7.0
  * Text Domain: comments-import-export-woocommerce
@@ -30,7 +30,7 @@ if (!defined('HW_CMT_CSV_IM_EX')) {
 
 if (!defined('WBTE_CMT_IMP_EXP_VERSION')) {
 
-    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.4');
+    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.5');
 }
 
 define('HF_CMT_IM_EX_PATH_URL',  plugin_dir_url(__FILE__));
@@ -135,21 +135,34 @@ require_once(ABSPATH."wp-admin/includes/plugin.php");
 
                 function hw_product_comments_ie_admin_notice() {
 
-                    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verification not needed.
-                    $wf_product_Comment_ie_msg = isset($_GET["hw_product_Comment_ie_msg"]) ? sanitize_text_field(wp_unslash($_GET["hw_product_Comment_ie_msg"])) : ''; // @codingStandardsIgnoreLine.
-                    if (empty($wf_product_Comment_ie_msg)) {
+                    // The FTP export and the Settings save redirect with "hw_product_comment_ie_msg". This
+                    // read "hw_product_Comment_ie_msg" (capital C), so the FTP export result never showed.
+                    // The old spelling is still read in case anything else links with it.
+                    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only display of a message code.
+                    if (isset($_GET['hw_product_comment_ie_msg'])) {
+                        $ie_msg = sanitize_text_field(wp_unslash($_GET['hw_product_comment_ie_msg']));
+                    } elseif (isset($_GET['hw_product_Comment_ie_msg'])) {
+                        $ie_msg = sanitize_text_field(wp_unslash($_GET['hw_product_Comment_ie_msg']));
+                    } else {
+                        $ie_msg = '';
+                    }
+                    // phpcs:enable WordPress.Security.NonceVerification.Recommended
+                    if (empty($ie_msg)) {
                         return;
                     }
 
-                    switch ($wf_product_Comment_ie_msg) {
+                    switch ($ie_msg) {
                         case "1":
-                        echo '<div class="update"><p>' . esc_html__('Successfully uploaded via FTP.', 'comments-import-export-woocommerce') . '</p></div>';
+                        echo '<div class="notice notice-success"><p>' . esc_html__('Successfully uploaded via FTP.', 'comments-import-export-woocommerce') . '</p></div>';
                         break;
                         case "2":
-                        echo '<div class="error"><p>' . esc_html__('Error while uploading via FTP.', 'comments-import-export-woocommerce') . '</p></div>';
+                        echo '<div class="notice notice-error"><p>' . esc_html__('Error while uploading via FTP.', 'comments-import-export-woocommerce') . '</p></div>';
                         break;
                         case "3":
-                        echo '<div class="error"><p>' . esc_html__('Please choose the file in CSV format either using Method 1 or Method 2.', 'comments-import-export-woocommerce') . '</p></div>';
+                        echo '<div class="notice notice-error"><p>' . esc_html__('Please choose the file in CSV format either using Method 1 or Method 2.', 'comments-import-export-woocommerce') . '</p></div>';
+                        break;
+                        case "4":
+                        echo '<div class="notice notice-error"><p>' . esc_html__('Settings saved, but the FTP server address or port is not valid, so FTP export and scheduled import will fail. Enter only the host name or IP address, without ftp:// or a port number, and a port from 1 to 65535.', 'comments-import-export-woocommerce') . '</p></div>';
                         break;
                     }
                 }
@@ -178,7 +191,8 @@ require_once(ABSPATH."wp-admin/includes/plugin.php");
                                 include_once( 'includes/exporter/class-hf_cmt_impexpcsv-exporter.php' );
                                 HW_Cmt_ImpExpCsv_Exporter::do_export();
                             } else {
-                                wp_redirect(wp_login_url());
+                                self::safe_admin_redirect(wp_login_url());
+                                exit;
                             }
                             break;
                         }
@@ -210,6 +224,99 @@ require_once(ABSPATH."wp-admin/includes/plugin.php");
                 public static function hf_user_permission() {
                     $cap = apply_filters( 'hf_user_permission_capability', 'moderate_comments' );
                     return current_user_can( $cap );
+                }
+
+                /**
+                 * Whether a value can be used as an FTP/SFTP server address.
+                 *
+                 * Accepts an IPv4 or IPv6 address, or a host name such as ftp.example.com or localhost.
+                 * FILTER_VALIDATE_DOMAIN on its own only checks label lengths, so text such as
+                 * "bad host!!" or "ftp://ftp.example.com" passed and the user got a connection error
+                 * instead of being told the address was wrong.
+                 *
+                 * @param mixed $host Address as entered.
+                 * @return bool
+                 */
+                public static function is_valid_ftp_host( $host ) {
+                    $host = is_string( $host ) ? trim( $host ) : '';
+                    if ( '' === $host ) {
+                        return false;
+                    }
+                    if ( false !== filter_var( $host, FILTER_VALIDATE_IP ) ) {
+                        return true;
+                    }
+                    // Underscores are not allowed in DNS host names, but local names such as Docker service
+                    // names (ftp_server) use them and do resolve. Allow them inside a name so a server that
+                    // connected before still does.
+                    if ( false === filter_var( str_replace( '_', '-', $host ), FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME ) ) {
+                        return false;
+                    }
+                    // A name whose last part is only digits is a mistyped IPv4 address (192.168.1.300, 10.0.0).
+                    $labels = explode( '.', rtrim( $host, '.' ) );
+                    return ! preg_match( '/^[0-9]+$/', (string) end( $labels ) );
+                }
+
+                /**
+                 * Checks an FTP/SFTP server address and port before any connection is made.
+                 *
+                 * @param mixed $host Server address.
+                 * @param mixed $port Port as entered or saved; 0 or empty means the default.
+                 * @return string Empty when both can be used, otherwise a message for the user.
+                 */
+                public static function get_ftp_address_error( $host, $port = 21 ) {
+                    if ( ! self::is_valid_ftp_host( $host ) ) {
+                        return __( 'Invalid FTP server address. Enter only the host name or IP address, without ftp:// or a port number.', 'comments-import-export-woocommerce' );
+                    }
+                    if ( ! self::is_valid_ftp_port( $port ) ) {
+                        return __( 'Invalid FTP port. Enter a number from 1 to 65535.', 'comments-import-export-woocommerce' );
+                    }
+                    return '';
+                }
+
+                /**
+                 * Whether a port can be used: blank or 0 (the default port) or a whole number up to 65535.
+                 *
+                 * Checks the value as entered. The old check ran absint() first, which turned "-5" into
+                 * port 5 and "21abc" into port 21, so a mistyped port was used instead of reported.
+                 *
+                 * @param mixed $port Port as entered or saved.
+                 * @return bool
+                 */
+                public static function is_valid_ftp_port( $port ) {
+                    if ( is_int( $port ) ) {
+                        return $port >= 0 && $port <= 65535;
+                    }
+                    $port = ( is_string( $port ) || null === $port ) ? trim( (string) $port ) : 'invalid';
+                    return '' === $port || ( ctype_digit( $port ) && (int) $port <= 65535 );
+                }
+
+                /**
+                 * wp_safe_redirect() to a page on this site's admin host.
+                 *
+                 * wp_safe_redirect() only allows the host of home_url(). When the admin is on another
+                 * host (site_url() and home_url() differ, as on many headless sites), a redirect to our
+                 * own admin page fell back to the Dashboard and the notice it carried was lost. The admin
+                 * host is allowed for this one redirect; any other host is still refused.
+                 *
+                 * @param string $url URL to redirect to.
+                 * @return bool Whether the redirect was sent.
+                 */
+                public static function safe_admin_redirect( $url ) {
+                    $admin      = wp_parse_url( admin_url() );
+                    $admin_host = isset( $admin['host'] ) ? $admin['host'] : '';
+                    $allow      = function ( $hosts ) use ( $admin_host ) {
+                        if ( '' !== $admin_host ) {
+                            $hosts[] = $admin_host;
+                        }
+                        return $hosts;
+                    };
+                    add_filter( 'allowed_redirect_hosts', $allow );
+                    try {
+                        return wp_safe_redirect( $url );
+                    } finally {
+                        // Also when a wp_redirect filter throws, so the extra host never outlives this call.
+                        remove_filter( 'allowed_redirect_hosts', $allow );
+                    }
                 }
                 
                 public function WT_admin_footer_text($footer_text) {

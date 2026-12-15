@@ -3,9 +3,9 @@ Contributors: webtoffee
 Donate link: https://www.webtoffee.com/plugins/
 Tags: comments import, comments export, wordpress comments, wordpress comments import, wordpress comments export.
 Requires at least: 4.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 2.5.4
+Stable tag: 2.5.5
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -93,15 +93,15 @@ No. The plugin only supports the import and export of post/article comments. For
 
 == Changelog ==
 
-= 2.5.4 2026-09-14 =
-* [Security] - Fixed an access control issue that allowed Author-role users to export restricted comment data. Reported by a0yark via WPScan.
-* [Compatibility] - Tested OK with WooCommerce 11.1.
+= 2.5.5 2026-12-14 =
+* [Compatibility] - Tested OK with WordPress 7.2
+* [Compatibility] - Tested OK with WooCommerce 11.3.2
 
 [See changelog for all versions](https://plugins.svn.wordpress.org/comments-import-export-woocommerce/trunk/changelog.txt)
 
 
 == Upgrade Notice ==
 
-= 2.5.4 =
-* [Security] - Fixed an access control issue that allowed Author-role users to export restricted comment data. Reported by a0yark via WPScan.
-* [Compatibility] - Tested OK with WooCommerce 11.1.
+= 2.5.5 =
+* [Compatibility] - Tested OK with WordPress 7.2
+* [Compatibility] - Tested OK with WooCommerce 11.3.2

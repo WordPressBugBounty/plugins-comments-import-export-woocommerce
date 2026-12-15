@@ -225,24 +225,43 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                             var i = 1;
                             var done_count = 0;
 
+                            // Show a failure in the progress table as plain text (never as HTML).
+                            function import_error_row(message) {
+                                var $row = $('<tr class="error"><td class="status" colspan="5"></td></tr>');
+                                $row.find('td').text(message);
+                                $('#import-progress tbody').append($row);
+                                i++;
+                            }
+
+                            // Plain text of a server response; DOMParser documents are inert, so
+                            // nothing in the response runs or loads.
+                            function response_text(raw) {
+                                if (!raw) {
+                                    return '';
+                                }
+                                var text = String(raw);
+                                try {
+                                    text = new DOMParser().parseFromString(text, 'text/html').body.textContent || '';
+                                } catch (e) {}
+                                return text.trim().substring(0, 300);
+                            }
+
                             function import_rows(start_pos, end_pos) {
+                                // mapping and eval_field are written as JavaScript literals, not inside a
+                                // quoted string: a column header or evaluation value containing ' or "
+                                // used to break this script, so the import never started.
                                 var data = {
                                     action: 'product_comments_csv_import_request',
                                     file: '<?php echo esc_js($file); ?>',
-                                    mapping: '<?php echo wp_json_encode( ( ! empty($_POST['map_from']) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['map_from'] ) ) : array() ) ); ?>',
+                                    mapping: JSON.stringify(<?php echo wp_json_encode( ( ! empty($_POST['map_from']) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['map_from'] ) ) : array() ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>),
                                     profile: '<?php echo esc_js($this->profile); ?>',
-                                    eval_field: '<?php echo wp_json_encode( ( ! empty($_POST['eval_field']) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['eval_field'] ) ) : array() ), JSON_HEX_APOS); ?>',
+                                    eval_field: <?php echo wp_json_encode( ( ! empty($_POST['eval_field']) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['eval_field'] ) ) : array() ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>,
                                     delimiter: '<?php echo esc_js($this->delimiter); ?>',
                                     clean_before_import: '<?php echo esc_js($this->clean_before_import); ?>',
                                     start_pos: start_pos,
                                     end_pos: end_pos,
                                     wt_nonce: '<?php echo esc_js(wp_create_nonce(HW_CMT_IMP_EXP_ID)) ?>'
                                 };
-
-                                let decoded = data.eval_field.replace(/&quot;/g, '"');
-
-
-                                data.eval_field = $.parseJSON(decoded);
 
                                 <?php
 
@@ -264,20 +283,22 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                                     success: function(response) {
                                         if (response) {
 
+                                            var parsed = false;
                                             try {
+                                                var payload = String(response);
                                                 // Get the valid JSON only from the returned string
-                                                if (response.indexOf("<!--WC_START-->") >= 0)
-                                                    response = response.split("<!--WC_START-->")[1]; // Strip off before after WC_START 
-                                                if (response.indexOf("<!--WC_END-->") >= 0)
-                                                    response = response.split("<!--WC_END-->")[0]; // Strip off anything after WC_END
+                                                if (payload.indexOf("<!--WC_START-->") >= 0)
+                                                    payload = payload.split("<!--WC_START-->")[1]; // Strip off before after WC_START
+                                                if (payload.indexOf("<!--WC_END-->") >= 0)
+                                                    payload = payload.split("<!--WC_END-->")[0]; // Strip off anything after WC_END
 
                                                 // Parse
-                                                var results = $.parseJSON(response);
+                                                var results = JSON.parse(payload);
+                                                parsed = true;
                                                 if (results.error) {
 
-                                                    $('#import-progress tbody').append('<tr id="row-' + i + '" class="error"><td class="status" colspan="5">' + results.error + '</td></tr>');
-                                                    i++;
-                                                } else if (results.import_results && $(results.import_results).size() > 0) {
+                                                    import_error_row(results.error);
+                                                } else if (results.import_results && results.import_results.length > 0) {
 
                                                     //                                    $.each(results.processed_terms, function(index, value) {
                                                     //                                    processed_terms.push(value);
@@ -302,8 +323,14 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
 
                                             } catch (err) {}
 
+                                            if (!parsed) {
+                                                // Used to be swallowed silently, and the import still ended
+                                                // with "Import complete".
+                                                import_error_row('<?php echo esc_js( __( 'These rows could not be imported. Server response:', 'comments-import-export-woocommerce' ) ); ?> ' + response_text(response));
+                                            }
+
                                         } else {
-                                            $('#import-progress tbody').append('<tr class="error"><td class="status" colspan="5">' + '<?php esc_html_e('AJAX Error', 'comments-import-export-woocommerce'); ?>' + '</td></tr>');
+                                            import_error_row('<?php echo esc_js( __( 'AJAX Error', 'comments-import-export-woocommerce' ) ); ?>');
                                         }
 
                                         var w = $(window);
@@ -312,6 +339,14 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                                             w.scrollTop(row.offset().top - (w.height() / 2));
                                         }
 
+                                        done_count++;
+                                        $('body').trigger('product_comments_csv_import_request_complete');
+                                    },
+                                    error: function(xhr, textStatus) {
+                                        // A failed request (HTTP error, timeout) used to leave the import
+                                        // spinning forever. Report it and carry on with the next rows.
+                                        var detail = response_text(xhr && xhr.responseText) || textStatus || '';
+                                        import_error_row('<?php echo esc_js( __( 'These rows could not be imported. Request failed:', 'comments-import-export-woocommerce' ) ); ?> ' + (xhr && xhr.status ? xhr.status + ' ' : '') + detail);
                                         done_count++;
                                         $('body').trigger('product_comments_csv_import_request_complete');
                                     }
@@ -433,6 +468,11 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                                 success: function(response) {
                                     $('#import-progress tbody').append('<tr class="complete"><td colspan="5">' + response + '</td></tr>');
                                     $('.importer-loading').hide();
+                                },
+                                error: function(xhr, textStatus) {
+                                    var detail = response_text(xhr && xhr.responseText) || textStatus || '';
+                                    import_error_row('<?php echo esc_js( __( 'The import could not be finalised:', 'comments-import-export-woocommerce' ) ); ?> ' + (xhr && xhr.status ? xhr.status + ' ' : '') + detail);
+                                    $('.importer-loading').hide();
                                 }
                             });
                         }
@@ -528,10 +568,10 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                 // SUCCESS
                 echo esc_html__('Finished. Import complete.', 'comments-import-export-woocommerce');
 
-                if (in_array(pathinfo($file, PATHINFO_EXTENSION), array('txt', 'csv'))) {
-                    // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_read_unlink
-                    @unlink( $file );  // @codingStandardsIgnoreLine.
-                }
+				// $file comes from the request: only delete a .csv/.txt that sits in a folder the importer reads from.
+				if ( in_array( pathinfo( $file, PATHINFO_EXTENSION ), array( 'txt', 'csv' ), true ) && self::is_valid_file_path( $file ) ) {
+					wp_delete_file( $file );
+				}
                 $this->import_end();
                 delete_option('wt_post_comment_alter_id');
                 exit;
@@ -546,7 +586,8 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
      */
     public function format_data_from_csv($data, $enc)
     {
-        return ($enc == 'UTF-8') ? $data : utf8_encode($data);
+        // Same as the parser, so the mapping preview shows the value that will be imported.
+        return HW_CSV_Parser::unescape_formula(HW_CSV_Parser::to_utf8($data));
     }
 
     /**
@@ -580,7 +621,7 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
 
                 $row = $raw_headers = array();
 
-                $header = fgetcsv($handle, 0, $this->delimiter, '"', '"');
+                $header = HW_CSV_Parser::strip_bom( fgetcsv($handle, 0, $this->delimiter, '"', '"') );
 
                 if ( is_array( $header ) ) {
                     // Always populate mapping options from the header row so mapping works
@@ -874,8 +915,142 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $posts_that_exist = $wpdb->get_col( $wpdb->prepare("SELECT comment_ID FROM {$wpdb->comments} WHERE comment_ID = %d AND comment_approved != 'trash' ", $id) ); // @codingStandardsIgnoreLine.
-        
+
         return (is_array( $posts_that_exist ) && ! empty( $posts_that_exist ) );
+    }
+
+    /**
+     * Status (comment_approved) of an existing comment, in any status including trash.
+     *
+     * @param int $id Comment ID.
+     * @return string|null Null when no comment has this ID.
+     */
+    public function get_existing_comment_status( $id ) {
+        global $wpdb;
+        $id = absint( $id );
+        if ( ! $id ) {
+            return null;
+        }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        return $wpdb->get_var( $wpdb->prepare( "SELECT comment_approved FROM {$wpdb->comments} WHERE comment_ID = %d", $id ) );
+    }
+
+    /**
+     * Comment type to save from the comment_type column.
+     *
+     * Types defined by WordPress, WooCommerce and woodiscuz are kept, so pingbacks, trackbacks,
+     * product reviews and notes keep their type across an export and re-import. Every type
+     * except woodiscuz used to be saved as "comment", which also turned private notes into
+     * comments.
+     *
+     * @param mixed $type Value of the comment_type column.
+     * @return string The type, or '' when the value is blank or not one of these types.
+     */
+    public static function get_import_comment_type( $type ) {
+        $type = sanitize_key( (string) $type );
+        return in_array( $type, array( 'comment', 'pingback', 'trackback', 'review', 'note', 'woodiscuz' ), true ) ? $type : '';
+    }
+
+    /**
+     * Whether a row gives a value for a column: the column is in the CSV and the cell is not blank.
+     *
+     * "0" counts as a value. On merge, a blank cell keeps the stored value.
+     *
+     * @param array  $post   Parsed row.
+     * @param string $column Column name.
+     * @return bool
+     */
+    private static function csv_has_value( $post, $column ) {
+        return isset( $post[ $column ] ) && '' !== (string) $post[ $column ];
+    }
+
+    /**
+     * Parse a date from the CSV without shifting it between time zones.
+     *
+     * The wall-clock time written in the CSV is kept as is; only the format is normalised.
+     * (Since 2.4.6, comment_date was passed through get_date_from_gmt(), which moved it by the
+     * site's UTC offset on every import.)
+     *
+     * A value that names its own time zone (2026-12-11T07:39:37Z, ...+05:30, ... UTC) is
+     * converted to the column's zone instead: keeping its clock time would shift it by the
+     * difference, which is the bug described above.
+     *
+     * @param mixed  $value Raw CSV value.
+     * @param string $zone  'local' for comment_date (site time zone) or 'gmt' for comment_date_gmt.
+     * @return string|false|null 'Y-m-d H:i:s'; null when empty; false when it cannot be parsed.
+     */
+    public static function parse_csv_date( $value, $zone = 'local' ) {
+        $value = trim( (string) $value );
+        if ( '' === $value ) {
+            return null;
+        }
+        $date   = date_create( $value, new DateTimeZone( 'UTC' ) );
+        $errors = DateTime::getLastErrors(); // false on PHP 8.2+ when there is nothing to report.
+        // Invalid: unparseable text (false); impossible dates such as 2026-02-30, which parse
+        // with a warning and would roll over to 2 March; zero dates such as
+        // "0000-00-00 00:00:00", which parse to a negative timestamp (-0001-11-30).
+        if ( false === $date || ( $errors && ( $errors['warning_count'] || $errors['error_count'] ) ) || $date->getTimestamp() <= 0 ) {
+            return false;
+        }
+        $parsed = date_parse( $value );
+        if ( isset( $parsed['zone_type'] ) ) {
+            $utc = $date->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
+            return 'gmt' === $zone ? $utc : get_date_from_gmt( $utc );
+        }
+        return $date->format( 'Y-m-d H:i:s' );
+    }
+
+    /**
+     * Work out comment_date and comment_date_gmt for a row.
+     *
+     * When only one of the two is given, the other is derived from it with the site's time
+     * zone, so the pair stays consistent.
+     *
+     * @param array $post Parsed row.
+     * @return array { 0: local date or null, 1: GMT date or null, 2: invalid raw values keyed by column }
+     */
+    private function resolve_comment_dates( $post ) {
+        $invalid = array();
+        $local   = self::parse_csv_date( isset( $post['comment_date'] ) ? $post['comment_date'] : '', 'local' );
+        $gmt     = self::parse_csv_date( isset( $post['comment_date_gmt'] ) ? $post['comment_date_gmt'] : '', 'gmt' );
+        if ( false === $local ) {
+            $invalid['comment_date'] = $post['comment_date'];
+            $local                   = null;
+        }
+        if ( false === $gmt ) {
+            $invalid['comment_date_gmt'] = $post['comment_date_gmt'];
+            $gmt                         = null;
+        }
+        if ( null !== $local && null === $gmt ) {
+            $gmt = get_gmt_from_date( $local );
+        } elseif ( null === $local && null !== $gmt ) {
+            $local = get_date_from_gmt( $gmt );
+        }
+        return array( $local, $gmt, $invalid );
+    }
+
+    /**
+     * Build the per-row notes shown next to the import status for invalid dates.
+     *
+     * @param array  $invalid Invalid raw values keyed by column.
+     * @param string $outcome What happened instead when neither date column could be used.
+     * @param bool   $derived Whether the other date column was usable, so the invalid one was
+     *                        worked out from it. The note said "the current date was used" then,
+     *                        which was not what happened.
+     * @return array Escaped notes.
+     */
+    private function invalid_date_notes( $invalid, $outcome, $derived = false ) {
+        $notes = array();
+        foreach ( $invalid as $column => $raw ) {
+            $column_outcome = $outcome;
+            if ( $derived ) {
+                // translators: %s is the other date column (comment_date or comment_date_gmt).
+                $column_outcome = sprintf( __( 'worked out from %s instead.', 'comments-import-export-woocommerce' ), 'comment_date' === $column ? 'comment_date_gmt' : 'comment_date' );
+            }
+            // translators: 1: column name, 2: value from the CSV, 3: what was done instead.
+            $notes[] = esc_html( sprintf( __( 'Invalid %1$s "%2$s": %3$s', 'comments-import-export-woocommerce' ), $column, $raw, $column_outcome ) );
+        }
+        return $notes;
     }
 
     public function get_last_comment_id()
@@ -894,17 +1069,18 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
     public function process_product_comments($post)
     {
 
-        $post_type_inserted_by_wtim = isset($post['added_by_wtci']) ? $post['added_by_wtci'] : false;
         $processing_product_id = absint($post['comment_ID']);
         $merging = !empty($post['merging']);
-        $comment_txt = !empty($post['comment_content']) ? esc_html($post['comment_content']) : 'Empty';
+        $comment_txt = (isset($post['comment_content']) && '' !== (string) $post['comment_content']) ? esc_html($post['comment_content']) : 'Empty';
+        $row_notes = array();
 
-        if ($post['comment_type'] != 'woodiscuz') {
-            $cmd_type = 'comment';
-            $product_post = __('The post doesn\'t exist.', 'comments-import-export-woocommerce');
-        } else {
-            $cmd_type = $post['comment_type'];
+        // Type given in the CSV, or '' when it is missing, blank or not one we keep.
+        $csv_cmd_type = self::get_import_comment_type(isset($post['comment_type']) ? $post['comment_type'] : '');
+        $cmd_type     = ('' !== $csv_cmd_type) ? $csv_cmd_type : 'comment';
+        if (in_array($cmd_type, array('woodiscuz', 'review'), true)) {
             $product_post = __('The product doesn\'t exist.', 'comments-import-export-woocommerce');
+        } else {
+            $product_post = __('The post doesn\'t exist.', 'comments-import-export-woocommerce');
         }
 
         $processing_product_title = (!empty($post['post_title']) ? $post['post_title'] : '');
@@ -927,13 +1103,18 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
             unset($post);
             return;
         }
-        // Check if post exists when importing
-        $is_post_exist_in_db = $this->product_comment_exists($processing_product_id);
+        // Is the comment ID already taken? Any status counts, trash and spam included: an import
+        // without Merge must neither overwrite an existing comment nor duplicate it under a new ID.
+        $existing_status     = $this->get_existing_comment_status($processing_product_id);
+        $is_post_exist_in_db = (null !== $existing_status);
         if (!$merging) {
 
-            if ($is_post_exist_in_db && ! $post_type_inserted_by_wtim) {
+            if ($is_post_exist_in_db) {
 
-                $this->add_import_result('skipped', __('This Comment ID Already Exists', 'comments-import-export-woocommerce'), $processing_product_id, $comment_txt);
+                $exists_msg = ('trash' === $existing_status)
+                    ? __('This Comment ID Already Exists (in Trash)', 'comments-import-export-woocommerce')
+                    : __('This Comment ID Already Exists', 'comments-import-export-woocommerce');
+                $this->add_import_result('skipped', $exists_msg, $processing_product_id, $comment_txt);
                 if (function_exists('WC')) {
                     // translators: %s is the product title
                     $this->hf_log_data_change( 'csv-import', sprintf( __('> &#8220;%s&#8221; This Comment ID Already Exists', 'comments-import-export-woocommerce'), esc_html($processing_product_title)), true );
@@ -961,7 +1142,9 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
 
         if ($merging && !empty($is_post_exist_in_db)) {
 
-            // Only merge fields which are set
+            // Only merge fields which are set. "Set" means the column is in the CSV and the cell is
+            // not blank: "0" is a value (pending, no parent, guest user), and empty() used to drop it.
+            $postdata = array();
             $post_id = $processing_product_id;
             if (function_exists('WC')) {
                 // translators: %s is the product id
@@ -971,64 +1154,76 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                 $postdata['comment_post_ID'] = $post['comment_post_ID'];
             }
 
-            if (!empty($post['comment_author'])) {
+            if (self::csv_has_value($post, 'comment_author')) {
                 $postdata['comment_author'] = $post['comment_author'];
             }
-            if (!empty($post['comment_date'])) {
-                $postdata['comment_date'] = get_date_from_gmt( gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date'] ) ) );
+            list( $csv_date, $csv_date_gmt, $invalid_dates ) = $this->resolve_comment_dates( $post );
+            if ( $invalid_dates ) {
+                $row_notes = array_merge( $row_notes, $this->invalid_date_notes( $invalid_dates, __( 'the existing date was kept.', 'comments-import-export-woocommerce' ), null !== $csv_date ) );
+            }
+            if ( null !== $csv_date ) {
+                $postdata['comment_date']     = $csv_date;
+                $postdata['comment_date_gmt'] = $csv_date_gmt;
             } else {
-                // Heal legacy rows previously imported without a date (stored as 0000-00-00, NULL, or any unparseable value).
+                // No usable date in the CSV: keep the stored one, but heal legacy rows previously
+                // imported without a date (stored as 0000-00-00, NULL, or any unparseable value).
                 global $wpdb;
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                $existing_date = $wpdb->get_var( $wpdb->prepare( "SELECT comment_date FROM {$wpdb->comments} WHERE comment_ID = %d", $post_id ) );
-                if ( empty( $existing_date ) || strtotime( $existing_date ) <= 0 ) {
+                $existing_dates = $wpdb->get_row( $wpdb->prepare( "SELECT comment_date, comment_date_gmt FROM {$wpdb->comments} WHERE comment_ID = %d", $post_id ) );
+                if ( ! $existing_dates || empty( $existing_dates->comment_date ) || strtotime( $existing_dates->comment_date ) <= 0 ) {
                     $postdata['comment_date'] = current_time( 'mysql' );
                 }
-            }
-            if (!empty($post['comment_date_gmt'])) {
-                $postdata['comment_date_gmt'] = gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date_gmt'] ) );
-            } else {
-                global $wpdb;
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                $existing_date_gmt = $wpdb->get_var( $wpdb->prepare( "SELECT comment_date_gmt FROM {$wpdb->comments} WHERE comment_ID = %d", $post_id ) );
-                if ( empty( $existing_date_gmt ) || strtotime( $existing_date_gmt ) <= 0 ) {
+                if ( ! $existing_dates || empty( $existing_dates->comment_date_gmt ) || strtotime( $existing_dates->comment_date_gmt ) <= 0 ) {
                     $postdata['comment_date_gmt'] = current_time( 'mysql', 1 );
                 }
             }
-            if (!empty($post['comment_author_email'])) {
+            if (self::csv_has_value($post, 'comment_author_email')) {
                 $postdata['comment_author_email'] = $post['comment_author_email'];
             }
-            if (!empty($post['comment_author_url'])) {
+            if (self::csv_has_value($post, 'comment_author_url')) {
                 $postdata['comment_author_url'] = $post['comment_author_url'];
             }
-            if (!empty($post['comment_author_IP'])) {
+            if (self::csv_has_value($post, 'comment_author_IP')) {
                 $postdata['comment_author_IP'] = $post['comment_author_IP'];
             }
-            if (!empty($post['comment_content'])) {
+            if (self::csv_has_value($post, 'comment_content')) {
                 $postdata['comment_content'] = $post['comment_content'];
             }
-            if (!empty($post['comment_approved'])) {
+            if (self::csv_has_value($post, 'comment_approved')) {
                 $postdata['comment_approved'] = $post['comment_approved'];
             }
-            if ($post['comment_type'] != 'woodiscuz') {
-                $postdata['comment_type'] = 'comment';
-            } else {
-                $postdata['comment_type'] = 'woodiscuz';
+            // Change the type only when the CSV gives one we keep. It used to be set on every
+            // merge, so a file without the column turned pingbacks and woodiscuz into "comment".
+            if ('' !== $csv_cmd_type) {
+                $postdata['comment_type'] = $csv_cmd_type;
             }
-            if (!empty($post['comment_parent'])) {
+            if (self::csv_has_value($post, 'comment_parent')) {
                 $postdata['comment_parent'] = $post['comment_parent'];
             }
-            if (!empty($post['user_id'])) {
+            if (self::csv_has_value($post, 'user_id')) {
                 $postdata['user_id'] = $post['user_id'];
             }
-            if (sizeof($postdata) > 1) {
+            if (!empty($postdata)) {
                 global $wpdb;
+                $existing_comment = get_comment( $post_id );
+                $previous_post_id = $existing_comment ? (int) $existing_comment->comment_post_ID : 0;
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
                 $result = $wpdb->update($wpdb->comments, $postdata, array('comment_ID' => $post_id));
+                // The raw update bypasses WordPress, so refresh the cache and the post comment
+                // counts (the comment may have moved post or changed status).
+                clean_comment_cache( $post_id );
+                if ( $previous_post_id ) {
+                    wp_update_comment_count( $previous_post_id );
+                }
+                if ( ! empty( $postdata['comment_post_ID'] ) && (int) $postdata['comment_post_ID'] !== $previous_post_id ) {
+                    wp_update_comment_count( (int) $postdata['comment_post_ID'] );
+                }
             }
             if (!empty($post['postmeta']) && is_array($post['postmeta'])) { //update data in commentmeta table
                 foreach ($post['postmeta'] as $meta) {
-                    update_comment_meta($post_id, $meta['key'], $meta['value']);
+                    // update_comment_meta() unslashes its input; CSV values were never slashed, so
+                    // without wp_slash() every backslash was removed ("C:\temp" became "C:temp").
+                    update_comment_meta($post_id, wp_slash($meta['key']), wp_slash($meta['value']));
                 }
                 unset($post['postmeta']);
             }
@@ -1056,77 +1251,95 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                 $_SESSION['new_id'][$post['comment_alter_id']] = $this->get_last_comment_id();
             }*/
 
-            $comment_parent = $post['comment_parent'];
+            // Resolve the parent. comment_parent refers to the parent's original ID (its
+            // comment_alter_id in an exported file); if that parent was imported under a new ID
+            // in this run, point the reply at the new ID.
+            // absint() matters: on PHP 8, '' != 0 is true, so an empty comment_parent used to
+            // match the '' key and chain every row into a reply to the previous one.
+            $comment_parent = absint($post['comment_parent']);
             $comment_parent_session = get_option('wt_post_comment_alter_id');
-            $comment_parent_session = is_string($comment_parent_session) ? unserialize($comment_parent_session) : $comment_parent_session;
+            // Older versions stored a serialize()d string; never rebuild objects from it.
+            $comment_parent_session = is_string($comment_parent_session) ? @unserialize($comment_parent_session, array('allowed_classes' => false)) : $comment_parent_session; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged
             if (!is_array($comment_parent_session)) {
                 $comment_parent_session = array();
             }
             if (!isset($comment_parent_session['wt_comment_basic']) || !is_array($comment_parent_session['wt_comment_basic'])) {
                 $comment_parent_session['wt_comment_basic'] = array();
             }
-            if ($post['comment_parent'] != 0) {
-                $arr_index = $post['comment_parent'];
-                if (isset($comment_parent_session['wt_comment_basic']) && array_key_exists($arr_index, $comment_parent_session['wt_comment_basic'])) {
-                    $comment_parent = $comment_parent_session['wt_comment_basic'][$arr_index];
-                }
+            if ($comment_parent > 0 && array_key_exists($comment_parent, $comment_parent_session['wt_comment_basic'])) {
+                $comment_parent = (int) $comment_parent_session['wt_comment_basic'][$comment_parent];
             }
+
+            list( $csv_date, $csv_date_gmt, $invalid_dates ) = $this->resolve_comment_dates( $post );
+            if ( $invalid_dates ) {
+                $row_notes = array_merge( $row_notes, $this->invalid_date_notes( $invalid_dates, __( 'the current date was used.', 'comments-import-export-woocommerce' ), null !== $csv_date ) );
+            }
+
             $postdata = array(
                 'comment_ID' => $processing_product_id,
                 'comment_post_ID' => $post['comment_post_ID'],
-                'comment_date' => ! empty( $post['comment_date'] ) ? get_date_from_gmt( gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date'] ) ) ) : current_time( 'mysql' ),
-                'comment_date_gmt' => ! empty( $post['comment_date_gmt'] ) ? gmdate( 'Y-m-d H:i:s', strtotime( $post['comment_date_gmt'] ) ) : current_time( 'mysql', 1 ),
+                'comment_date' => null !== $csv_date ? $csv_date : current_time( 'mysql' ),
+                'comment_date_gmt' => null !== $csv_date_gmt ? $csv_date_gmt : current_time( 'mysql', 1 ),
                 'comment_author' => $post['comment_author'],
                 'comment_author_email' => $post['comment_author_email'],
                 'comment_author_url' => $post['comment_author_url'],
                 'comment_author_IP' => $post['comment_author_IP'],
-                'comment_content' => ($post['comment_content']) ? $post['comment_content'] : sanitize_title(isset($post['comment_title']) ? $post['comment_title'] : ''),
+                'comment_content' => ('' !== (string) $post['comment_content']) ? $post['comment_content'] : sanitize_title(isset($post['comment_title']) ? $post['comment_title'] : ''),
                 'comment_approved' => ($post['comment_approved']) ? $post['comment_approved'] : 0,
                 'comment_type' => $cmd_type,
                 'comment_parent' => $comment_parent,
                 'user_id' => $post['user_id'],
             );
 
-            if (isset($post['comment_ID']) && !empty($post['comment_ID'])) {
-                if (sizeof($postdata) > 1) {
-                    global $wpdb;
+            // Keep the CSV's comment_ID when it is free. The ID is reserved only now, after the
+            // row has passed every check, so skipped rows no longer leave an empty placeholder.
+            $reserved_id = 0;
+            if ($processing_product_id) {
+                if (!isset($this->parser)) {
+                    $this->parser = new HW_CSV_Parser('product');
+                }
+                $reserved_id = absint($this->parser->wt_create_comment_with_given_id(array('comment_ID' => $processing_product_id)));
+                if (!$reserved_id) {
+                    // translators: %s is the comment id from the CSV.
+                    $row_notes[] = esc_html(sprintf(__('Comment ID %s could not be kept; a new ID was assigned.', 'comments-import-export-woocommerce'), $processing_product_id));
+                }
+            }
+
+            if ($reserved_id) {
+                global $wpdb;
+                $postdata['comment_ID'] = $reserved_id;
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $updated = $wpdb->update($wpdb->comments, $postdata, array('comment_ID' => $reserved_id));
+                if (false === $updated) {
+                    // Remove the empty placeholder instead of leaving a blank comment behind.
                     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                    $updated = $wpdb->update($wpdb->comments, $postdata, array('comment_ID' => $post['comment_ID']));
-                    if (!$updated) {
-                        if (!empty($post['comment_ID'])) {
-                            $postdata['comment_ID'] = $post['comment_ID'];
-                        }
-                        $updated = wp_update_comment($postdata);
-                    }
-                    if ($updated) {
-                        $post_id = $post['comment_ID'];
-                    } else {
-                        $post_id = $updated;
-                    }
+                    $wpdb->delete($wpdb->comments, array('comment_ID' => $reserved_id));
+                    $post_id = false;
+                } else {
+                    $post_id = $reserved_id;
+                    // The raw update bypasses wp_insert_comment(): refresh the cache and queue the
+                    // post's comment count (deferred until import_end()).
+                    clean_comment_cache($post_id);
+                    wp_update_comment_count((int) $postdata['comment_post_ID']);
                 }
             } else {
-                $post_id = wp_insert_comment($postdata, true);
+                unset($postdata['comment_ID']);
+                // wp_insert_comment() unslashes its input, which removed every backslash from
+                // the CSV values. The $wpdb->update() path above saves them unchanged.
+                $post_id = wp_insert_comment(wp_slash($postdata));
             }
-            $comment_parent_session['wt_comment_basic'][$post['comment_alter_id']] = $post_id;
-            update_option('wt_post_comment_alter_id', serialize($comment_parent_session));
+
+            // Remember original ID => new ID so replies later in the file find their parent.
+            $parent_map_key = absint($post['comment_alter_id']);
+            if (!$parent_map_key) {
+                $parent_map_key = $processing_product_id;
+            }
+            if ($parent_map_key && $post_id && !is_wp_error($post_id)) {
+                $comment_parent_session['wt_comment_basic'][$parent_map_key] = (int) $post_id;
+                update_option('wt_post_comment_alter_id', $comment_parent_session, false);
+            }
             unset($comment_parent_session);
 
-            if ($cmd_type === 'woodiscuz') {
-                global $wpdb;
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SlowDBQuery
-                $wpdb->insert($wpdb->commentmeta, array('comment_ID' => $post_id, 'meta_key' => 'verified', 'meta_value' => '1')); // @codingStandardsIgnoreLine.
-            }
-            if (!empty($post['postmeta']) && is_array($post['postmeta'])) { //insert comment meta to wp_commentmeta table
-                foreach ($post['postmeta'] as $meta) {
-                    add_comment_meta($post_id, $meta['key'], $meta['value']);
-                }
-                unset($post['postmeta']);
-            }
-
-            //$new_Id.push($post_id);
-            if (function_exists('WC')) {
-                $this->hf_log_data_change('csv-import', $post_id . 'hi'. esc_html($processing_product_title));
-            }
             if (is_wp_error($post_id) || $post_id == false) {
 
                 $this->add_import_result('failed', __('Failed to import product comment', 'comments-import-export-woocommerce'), $processing_product_id);
@@ -1136,11 +1349,24 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                 }
                 unset($post);
                 return;
-            } else {
-                if (function_exists('WC')) {
-                    // translators: %s is the product id
-                    $this->hf_log_data_change('csv-import', sprintf(__('> Inserted - post ID is %s.', 'comments-import-export-woocommerce'), $post_id));
+            }
+            if (function_exists('WC')) {
+                // translators: %s is the product id.
+                $this->hf_log_data_change('csv-import', sprintf(__('> Inserted - post ID is %s.', 'comments-import-export-woocommerce'), $post_id));
+            }
+
+            // Meta is only written once the comment exists, never against a failed (0) ID.
+            if ('woodiscuz' === $cmd_type) {
+                global $wpdb;
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SlowDBQuery
+                $wpdb->insert($wpdb->commentmeta, array('comment_ID' => $post_id, 'meta_key' => 'verified', 'meta_value' => '1')); // @codingStandardsIgnoreLine.
+            }
+            if (!empty($post['postmeta']) && is_array($post['postmeta'])) { // Insert comment meta into the wp_commentmeta table.
+                foreach ($post['postmeta'] as $meta) {
+                    // add_comment_meta() unslashes its input: slash first so backslashes are kept.
+                    add_comment_meta($post_id, wp_slash($meta['key']), wp_slash($meta['value']));
                 }
+                unset($post['postmeta']);
             }
         }
         unset($postdata);
@@ -1150,14 +1376,15 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
         }
         $this->processed_posts[intval($processing_product_id)] = (int) $post_id;
 
+        $notes_suffix = $row_notes ? ' — ' . implode('; ', $row_notes) : '';
         if ($merging) {
-            $this->add_import_result('merged', 'Merge successful', $post_id, $comment_txt);
+            $this->add_import_result('merged', 'Merge successful' . $notes_suffix, $post_id, $comment_txt);
             if (function_exists('WC')) {
                 // translators: %s is the product id
                 $this->hf_log_data_change('csv-import', sprintf(__('> Finished merging post ID %s.', 'comments-import-export-woocommerce'), $post_id));
             }
         } else {
-            $this->add_import_result('imported', 'Import successful', $post_id, $comment_txt);
+            $this->add_import_result('imported', 'Import successful' . $notes_suffix, $post_id, $comment_txt);
             if (function_exists('WC')) {
                 // translators: %s is the product id
                 $this->hf_log_data_change('csv-import', sprintf(__('> Finished importing post ID %s.', 'comments-import-export-woocommerce'), $post_id));
@@ -1294,17 +1521,28 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
         $ftp_server = !empty($_POST['ftp_server']) ? sanitize_text_field(wp_unslash(rtrim($_POST['ftp_server'], "-"))) : '';
         $ftp_server_path = !empty($_POST['ftp_server_path']) ? sanitize_text_field(wp_unslash($_POST['ftp_server_path'])) : '';
         $ftp_user = !empty($_POST['ftp_user']) ? sanitize_text_field(wp_unslash($_POST['ftp_user'])) : '';
-        $ftp_port = !empty($_POST['ftp_port']) ? absint(wp_unslash($_POST['ftp_port'])) : 21;
+        // Blank or 0 means the default port. The port is checked as typed below: absint() alone
+        // turned "-5" into port 5 and "abc" into the default, and connected to that.
+        $ftp_port_input = isset($_POST['ftp_port']) ? trim(sanitize_text_field(wp_unslash($_POST['ftp_port']))) : '';
+        $ftp_port       = absint($ftp_port_input);
+        if (0 === $ftp_port) {
+            $ftp_port = 21;
+        }
         // The password field is intentionally rendered blank in the form to avoid echoing the stored value.
         // Mirror the Settings page: preserve the saved password when the field is blank, or wipe it if
         // the user ticked "Clear saved password".
         $existing_ftp_password = isset($settings_in_db['ftp_password']) ? $settings_in_db['ftp_password'] : '';
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verification already done in the dispatch() method.
         $clear_ftp_password    = !empty($_POST['clear_ftp_password']);
-        $ftp_password          = !empty($_POST['ftp_password']) ? sanitize_text_field(wp_unslash($_POST['ftp_password'])) : '';
+		// Keep the password as typed. sanitize_text_field() removed %xx sequences and tags and trimmed
+		// spaces, so passwords such as "pa%41ss" or "a<b" failed to log in. It is only sent to the
+		// FTP/SFTP server and never output. Invalid UTF-8, which the option could not store, counts as blank.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- See above; nonce checked in dispatch().
+		$ftp_password = ( isset( $_POST['ftp_password'] ) && is_string( $_POST['ftp_password'] ) ) ? wp_check_invalid_utf8( wp_unslash( $_POST['ftp_password'] ) ) : '';
         if ($clear_ftp_password) {
             $ftp_password = '';
-        } elseif ('' === $ftp_password) {
+        } elseif ('' === trim($ftp_password)) {
+			// Blank, or only spaces as before: keep the saved password.
             $ftp_password = $existing_ftp_password;
         }
         $use_ftps = !empty($_POST['use_ftps']);
@@ -1316,7 +1554,8 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
             'ftp_server' => $ftp_server,
             'ftp_user' => $ftp_user,
             'ftp_password' => $ftp_password,
-            'ftp_port' => $ftp_port,
+            // Saved as typed when it is not a valid port, so the form shows the typo with the error.
+            'ftp_port' => HW_Product_Comments_Import_Export_CSV::is_valid_ftp_port($ftp_port_input) ? $ftp_port : $ftp_port_input,
             'use_ftps' => $use_ftps,
             'use_pasv' => $use_pasv,
             'enable_ftp_ie' => $enable_ftp_ie,
@@ -1324,7 +1563,7 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
         ];
         update_option('hw_shipment_tracking_importer_ftp', $settings);
 
-        $local_file = 'wp-content/plugins/comments-import-export-woocommerce/temp-import.csv';
+		$local_file  = '';
         $server_file = $ftp_server_path;
         $success = false;
 
@@ -1333,9 +1572,18 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                 throw new Exception('FTP/SFTP credentials are incomplete');
             }
 
+			// Check the address for FTP, FTPS and SFTP alike, before a temp file is created or a
+			// connection is tried. The details are already saved above, so the form shows the typo.
+			$address_error = HW_Product_Comments_Import_Export_CSV::get_ftp_address_error( $ftp_server, $ftp_port_input );
+			if ( '' !== $address_error ) {
+				throw new Exception( $address_error );
+			}
+
             if (empty($server_file)) {
                 throw new Exception('Please provide the remote file path.');
             }
+
+			$local_file = $this->get_ftp_import_temp_file();
 
             if ($ftp_port == 22) {
                 include_once(plugin_dir_path(__FILE__) . '../vendor/sftp-modules/sftp.php');
@@ -1359,8 +1607,8 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                     throw new Exception($error_message);
                 }
 
-                file_put_contents(ABSPATH . $local_file, $file_contents);
-                $success = true;
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Temp file read by the import steps.
+				$success = false !== file_put_contents( ABSPATH . $local_file, $file_contents );
             } else {
                 // Assume FTP or FTPS connection
                 // var_dump($ftp_server);exit;
@@ -1372,31 +1620,20 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                         throw new Exception('FTP functionality is not available. Please enable the PHP FTP extension.');
                     }
 
-                    // Validate host format
-                    if (empty($ftp_server) || (!filter_var($ftp_server, FILTER_VALIDATE_IP) && !filter_var($ftp_server, FILTER_VALIDATE_DOMAIN))) {
-                        throw new Exception('Invalid FTP server address.');
-                    }
-
                     // Set a connection timeout manually
                     $ftp_timeout = 10; // seconds
 
-                    if ($use_ftps) {
-                        // Try SSL connect with timeout
-                        // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
-                        $ftp_conn = @ftp_ssl_connect($ftp_server, 21, $ftp_timeout); // @codingStandardsIgnoreLine.
-                        if (!$ftp_conn) {
-                            // Try plain FTP fallback automatically
-                            // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
-                            $ftp_conn = @ftp_connect($ftp_server, 21, $ftp_timeout); // @codingStandardsIgnoreLine.
-                            if ($ftp_conn) {
-                                $use_ftps = false; // Downgrade to FTP mode
-                            }
-                        }
-                    } else {
-                        // Try normal FTP connect
-                        // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
-                        $ftp_conn = @ftp_connect($ftp_server, 21, $ftp_timeout); // @codingStandardsIgnoreLine.
-                    }
+					if ( $use_ftps ) {
+						// Never retry over plain FTP when FTPS fails: that sent the password in cleartext.
+						// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A failed connect is reported below.
+						$ftp_conn = @ftp_ssl_connect( $ftp_server, $ftp_port, $ftp_timeout );
+						if ( ! $ftp_conn ) {
+							throw new Exception( sprintf( 'Could not open a secure FTPS connection to %s on port %d. The connection was not retried over plain FTP.', $ftp_server, $ftp_port ) );
+						}
+					} else {
+						// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A failed connect is reported below.
+						$ftp_conn = @ftp_connect( $ftp_server, $ftp_port, $ftp_timeout );
+					}
 
                     if (!$ftp_conn) {
                         throw new Exception('Could not connect to the FTP/FTPS server. Please verify the server address, port, and server status.');
@@ -1406,7 +1643,8 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                     // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
                     if (!@ftp_login($ftp_conn, $ftp_user, $ftp_password)) { // @codingStandardsIgnoreLine.
                         ftp_close($ftp_conn);
-                        throw new Exception('FTP login failed. Please check your username and password.');
+						// PHP refuses to send the password when the server rejects TLS, so with FTPS this can also mean no TLS support.
+						throw new Exception( $use_ftps ? 'FTPS login failed. Please check your username and password, and that the server supports FTPS (explicit TLS).' : 'FTP login failed. Please check your username and password.' );
                     }
 
                     // Passive mode if needed
@@ -1426,6 +1664,10 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                 } catch (Exception $e) {
                     // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                     error_log('FTP error: ' . $e->getMessage()); // @codingStandardsIgnoreLine.
+					// Remove a partial download.
+					if ( '' !== $local_file ) {
+						wp_delete_file( ABSPATH . $local_file );
+					}
                     wp_die(esc_html($e->getMessage()));
                 }
 
@@ -1438,9 +1680,84 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
                 throw new Exception('Unknown error occurred during FTP/SFTP transfer.');
             }
         } catch (Exception $e) {
+			if ( '' !== $local_file ) {
+				wp_delete_file( ABSPATH . $local_file );
+			}
             wp_die(esc_html($e->getMessage()));
         }
     }
+
+	/**
+	 * Path, relative to ABSPATH, for the file an FTP/SFTP import downloads.
+	 *
+	 * The later import steps only accept files under ABSPATH and the uploads folder (see
+	 * is_valid_file_path()), so the file cannot go to the system temp folder. It goes to a
+	 * folder in this month's uploads that the web server is told to deny, under a random
+	 * name. Step 4 of dispatch() deletes it when the import finishes; copies left by
+	 * unfinished imports are deleted after a day (see delete_stale_ftp_import_files()).
+	 *
+	 * @throws Exception When the folder cannot be created or is outside ABSPATH.
+	 * @return string
+	 */
+	private function get_ftp_import_temp_file() {
+		$upload_dir = wp_upload_dir();
+		$dir        = trailingslashit( $upload_dir['path'] ) . 'wt-cmt-ftp-import';
+		if ( ! wp_mkdir_p( $dir ) ) {
+			throw new Exception( 'Could not create a temporary folder in the uploads directory.' );
+		}
+
+		// Apache reads .htaccess; index.php stops directory listings on other servers.
+		$guard_files = array(
+			'index.php' => "<?php\n// Silence is golden.\n",
+			'.htaccess' => "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n",
+		);
+		foreach ( $guard_files as $guard_name => $guard_contents ) {
+			if ( ! file_exists( $dir . '/' . $guard_name ) ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Small static guard file.
+				file_put_contents( $dir . '/' . $guard_name, $guard_contents );
+			}
+		}
+
+		$this->delete_stale_ftp_import_files( $upload_dir['basedir'] );
+
+		$file = wp_normalize_path( $dir . '/import-' . wp_generate_password( 32, false ) . '.csv' );
+		$root = wp_normalize_path( ABSPATH );
+		if ( 0 !== strpos( $file, $root ) ) {
+			throw new Exception( 'FTP/SFTP import needs the uploads folder to be inside the WordPress folder.' );
+		}
+
+		return substr( $file, strlen( $root ) );
+	}
+
+	/**
+	 * Deletes FTP/SFTP import downloads older than a day.
+	 *
+	 * Step 4 deletes the file only when an import finishes, so an import left at the mapping
+	 * step kept its copy of the CSV, and the .htaccess guard does nothing on nginx. Runs each
+	 * time a new download is started. Earlier months' folders are checked too, since the
+	 * folder follows the upload month.
+	 *
+	 * @param string $uploads_basedir Uploads base folder.
+	 */
+	private function delete_stale_ftp_import_files( $uploads_basedir ) {
+		$base  = trailingslashit( $uploads_basedir );
+		$files = array_merge(
+			(array) glob( $base . 'wt-cmt-ftp-import/import-*.csv' ),
+			(array) glob( $base . '*/*/wt-cmt-ftp-import/import-*.csv' )
+		);
+		$cutoff = time() - DAY_IN_SECONDS;
+
+		foreach ( $files as $file ) {
+			// Only names that get_ftp_import_temp_file() makes.
+			if ( ! is_string( $file ) || ! preg_match( '/^import-[A-Za-z0-9]{32}\.csv$/', basename( $file ) ) || ! is_file( $file ) ) {
+				continue;
+			}
+			$modified = filemtime( $file );
+			if ( false !== $modified && $modified < $cutoff ) {
+				wp_delete_file( $file );
+			}
+		}
+	}
 
     // Display import page title
     public function header()
@@ -1478,9 +1795,18 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
         }
         $settings_page_ftp = get_option('woocommerce_' . HW_CMT_IMP_EXP_ID . '_settings');
         if (is_array($settings_page_ftp)) {
-            $ftp_fields = array('ftp_server', 'ftp_user', 'ftp_password', 'ftp_port', 'use_ftps', 'use_pasv', 'enable_ftp_ie', 'ftp_server_path');
+            // Only connection details are pre-filled. Not copied:
+            // - enable_ftp_ie: whether this import uses FTP is chosen on this page. Copying it
+            //   ticked "Enable FTP import" on every visit for sites with FTP on in Settings, and
+            //   FTP is handled before the uploaded file, so local uploads were ignored.
+            // - ftp_password: handle_ftp() only reads this page's own saved password, so showing
+            //   "Leave blank to keep the existing password" for the Settings one made the
+            //   import fail with "credentials are incomplete".
+            $ftp_fields = array('ftp_server', 'ftp_user', 'ftp_port', 'use_ftps', 'use_pasv', 'ftp_server_path');
             foreach ($ftp_fields as $field) {
-                if (empty($ftp_settings[$field]) && isset($settings_page_ftp[$field])) {
+                // Fill only fields this page has never saved, so values the user changed here
+                // (including unticked checkboxes, stored as false) are kept.
+                if (!array_key_exists($field, $ftp_settings) && isset($settings_page_ftp[$field])) {
                     $ftp_settings[$field] = $settings_page_ftp[$field];
                 }
             }
@@ -1506,12 +1832,15 @@ class HW_Cmt_ImpExpCsv_Import extends WP_Importer
 
         $content_dir         = realpath(WP_CONTENT_DIR); // Get the real path of WP_CONTENT_DIR.
         $upload_dir         = wp_upload_dir();
-        $current_upload_dir = realpath($upload_dir['path']); // Get the real path of wp upload directory.
+        // Any folder under uploads, not only the current month's: an upload made on the last
+        // day of a month is processed in the next month's request otherwise fails with
+        // "Invalid file path".
+        $uploads_base_dir   = realpath($upload_dir['basedir']);
         $plugin_upload_dir     = $content_dir . '/plugins/comments-import-export-woocommerce'; // Plugin directory for FTP upload.
 
         return (strpos($real_file_path, $content_dir) === 0) &&
-            (($current_upload_dir && strpos($real_file_path, $current_upload_dir) === 0) ||
-                (strpos($real_file_path, $plugin_upload_dir) === 0)
+            (($uploads_base_dir && strpos($real_file_path, $uploads_base_dir . DIRECTORY_SEPARATOR) === 0) ||
+                (strpos($real_file_path, $plugin_upload_dir . DIRECTORY_SEPARATOR) === 0)
             );
     }
 

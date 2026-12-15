@@ -51,7 +51,7 @@ if (!empty($ftp_settings)) {
 
 					<tr>
 						<th>
-							<label for="ftp"><?php esc_html_e('Method 2: Provide FTP Details:', 'comments-import-export-woocommerce'); ?></label>
+							<?php esc_html_e('Method 2: Provide FTP Details:', 'comments-import-export-woocommerce'); ?>
 						</th>
 						<td>
 							<table class="form-table">
@@ -96,7 +96,7 @@ if (!empty($ftp_settings)) {
 								</tr>
 								<tr>
 									<th>
-										<label for="ftp_ftp_port"><?php esc_html_e('FTP Port', 'comments-import-export-woocommerce'); ?></label>
+										<label for="ftp_port"><?php esc_html_e('FTP Port', 'comments-import-export-woocommerce'); ?></label>
 									</th>
 									<td>
 										<input type="text" name="ftp_port" id="ftp_port" placeholder="21 (default) " value="<?php if (isset($ftp_port)) echo esc_attr($ftp_port); ?>" class="input-text" />
@@ -140,7 +140,7 @@ if (!empty($ftp_settings)) {
 								<label for="profile"><?php esc_html_e('Select a mapping file.', 'comments-import-export-woocommerce'); ?></label>
 							</th>
 							<td>
-								<select name="profile">
+								<select name="profile" id="profile">
 									<option value=""><?php esc_html_e('--Select--', 'comments-import-export-woocommerce'); ?></option>
 									<?php foreach ($mapping_from_db as $key => $value) { ?>
 										<option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($key); ?></option>
@@ -151,8 +151,8 @@ if (!empty($ftp_settings)) {
 						</tr>
 					<?php } ?>
 					<tr>
-						<th><label><?php esc_html_e('Delimiter', 'comments-import-export-woocommerce'); ?></label><br /></th>
-						<td><input type="text" name="delimiter" placeholder="," size="2" /></td>
+						<th><label for="import_delimiter"><?php esc_html_e('Delimiter', 'comments-import-export-woocommerce'); ?></label><br /></th>
+						<td><input type="text" name="delimiter" id="import_delimiter" placeholder="," size="2" /></td>
 					</tr>
 
 				</tbody>

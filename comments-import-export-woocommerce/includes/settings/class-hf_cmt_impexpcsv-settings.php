@@ -26,17 +26,25 @@ class HW_Cmt_ImpExpCsv_Settings {
 
 		$ftp_server     = ! empty($_POST['ftp_server']) ? sanitize_text_field(wp_unslash($_POST['ftp_server'])) : '';
 		$ftp_user       = ! empty($_POST['ftp_user']) ? sanitize_text_field(wp_unslash($_POST['ftp_user'])) : '';
-		$ftp_password   = ! empty($_POST['ftp_password']) ? sanitize_text_field(wp_unslash($_POST['ftp_password'])) : '';
-		$ftp_port       = isset($_POST['ftp_port']) ? absint(wp_unslash($_POST['ftp_port'])) : 21;
+		// Keep the password as typed. sanitize_text_field() removed %xx sequences and tags and trimmed
+		// spaces, so passwords such as "pa%41ss" or "a<b" failed to log in. It is only sent to the
+		// FTP/SFTP server and never output. Invalid UTF-8, which the option could not store, counts as blank.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- See above.
+		$ftp_password   = ( isset( $_POST['ftp_password'] ) && is_string( $_POST['ftp_password'] ) ) ? wp_check_invalid_utf8( wp_unslash( $_POST['ftp_password'] ) ) : '';
+		// A valid port is saved as a number, as before. A mistyped one such as "-5" is saved as typed,
+		// so the form shows it next to the warning below and FTP export and scheduled import refuse it;
+		// absint() turned it into port 5, which was then used without a word.
+		$ftp_port_input = isset($_POST['ftp_port']) ? trim(sanitize_text_field(wp_unslash($_POST['ftp_port']))) : '21';
+		$ftp_port       = HW_Product_Comments_Import_Export_CSV::is_valid_ftp_port($ftp_port_input) ? absint($ftp_port_input) : $ftp_port_input;
 		$use_ftps       = ! empty($_POST['use_ftps']);
 		$enable_ftp_ie  = ! empty($_POST['enable_ftp_ie']);
 		$use_pasv       = ! empty($_POST['use_pasv']);
 		$clear_password = ! empty($_POST['clear_ftp_password']);
 
-		// Keep prior password when the field is left blank.
+		// Keep prior password when the field is left blank (or holds only spaces, as before).
 		if ( true === $clear_password ) {
 			$ftp_password = '';
-		} elseif ( '' === $ftp_password ) {
+		} elseif ( '' === trim( $ftp_password ) ) {
 			$ftp_password = $existing_password;
 		}
 
@@ -96,7 +104,15 @@ class HW_Cmt_ImpExpCsv_Settings {
 			wp_clear_scheduled_hook('hw_cmt_csv_im_ex_auto_import_products');
 		}
 
-		wp_redirect(admin_url('/admin.php?page=hw_cmt_csv_im_ex&tab=settings'));
+		$redirect = admin_url('/admin.php?page=hw_cmt_csv_im_ex&tab=settings');
+
+		// Settings are saved as entered so the user can correct them, but say so now rather than
+		// at the next FTP export or scheduled import, which check the address before connecting.
+		if ( ( '' !== $ftp_server || $enable_ftp_ie ) && '' !== HW_Product_Comments_Import_Export_CSV::get_ftp_address_error( $ftp_server, $ftp_port ) ) {
+			$redirect = add_query_arg( 'hw_product_comment_ie_msg', 4, $redirect );
+		}
+
+		HW_Product_Comments_Import_Export_CSV::safe_admin_redirect($redirect);
 		exit;
 	}
 }

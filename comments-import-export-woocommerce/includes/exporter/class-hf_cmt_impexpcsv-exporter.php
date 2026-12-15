@@ -202,13 +202,28 @@ class HW_Cmt_ImpExpCsv_Exporter
             );
         }
 
-        if ($enable_ftp_ie) {
-            $upload_path = wp_upload_dir();
-            $file_path = $upload_path['path'] . '/';
-            $file = (!empty($settings['export_ftp_file_name'])) ? $file_path . sanitize_file_name($settings['export_ftp_file_name']) : "WP_comments-export-" . gmdate('Y_m_d_H_i_s', current_time('timestamp')) . ".csv";
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
-            $fp = fopen($file, 'w'); // @codingStandardsIgnoreLine.
-        } else {
+		if ( $enable_ftp_ie ) {
+			// Stop before building the CSV when the address saved in Settings cannot be used.
+			$address_error = HW_Product_Comments_Import_Export_CSV::get_ftp_address_error( $ftp_server, $ftp_port );
+			if ( '' !== $address_error ) {
+				if ( wp_doing_cron() ) {
+					self::log_cron_error( $address_error );
+					return;
+				}
+				wp_die( esc_html( $address_error ), '', array( 'back_link' => true ) );
+			}
+
+			// Build the CSV in a temporary stream, not in a file under uploads: the export holds
+			// commenter emails and IPs, and a file there stayed publicly downloadable after the
+			// upload. php://temp spills to PHP's own temp file past 2 MB and removes it on close.
+			$remote_file_name = ! empty( $settings['export_ftp_file_name'] ) ? sanitize_file_name( $settings['export_ftp_file_name'] ) : 'WP_comments-export-' . current_time( 'Y_m_d_H_i_s' ) . '.csv';
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- In-memory stream, not a file.
+			$fp = fopen( 'php://temp', 'w+' );
+		} elseif ( wp_doing_cron() ) {
+			// The scheduled export only uploads over FTP/SFTP. Do not print the CSV, with its
+			// emails and IPs, into the cron response, or exit and stop the other cron events.
+			return;
+		} else {
             header('Content-Type: text/csv; charset=UTF-8');
             header('Content-Disposition: attachment; filename=WP-comments-export-' . gmdate('Y_m_d_H_i_s', current_time('timestamp')) . '.csv');
             header('Pragma: no-cache');
@@ -238,18 +253,25 @@ class HW_Cmt_ImpExpCsv_Exporter
         // Variable to hold the CSV data we're exporting
         $row = array();
 
+        // The header row and every data row must use the same column rules, otherwise the
+        // columns shift. An empty $export_columns (bulk "Download as CSV", the row "Download
+        // to CSV" link and scheduled exports) means "every column".
+        $export_comment_meta = ( ! $export_columns || in_array( 'comment_meta', $export_columns, true ) );
+        // comment_meta already exports every meta key, so the legacy "meta" block would only
+        // add duplicate meta:* columns whose (blank) values overwrite the real ones on re-import.
+        $export_legacy_meta = ! $export_comment_meta && $export_columns && in_array( 'meta', $export_columns, true );
 
         // Export header rows
         foreach ($csv_columns as $column => $value) {
 
-            if ('comment_meta' == $column && isset($export_columns[$column])) { //exprt comment meta header 
-                foreach ($all_meta_keys as $comment_meta) {
-                    $row[] = 'meta:' . self::format_data($comment_meta);
-                }
+            if ($export_columns && !in_array($column, $export_columns)) {
                 continue;
             }
 
-            if ($export_columns && !in_array($column, $export_columns)) {
+            if ('comment_meta' === $column) { // Export comment meta header.
+                foreach ($all_meta_keys as $comment_meta) {
+                    $row[] = 'meta:' . self::format_data($comment_meta);
+                }
                 continue;
             }
 
@@ -261,7 +283,7 @@ class HW_Cmt_ImpExpCsv_Exporter
             $row[] = $temp_head;
         }
 
-        if (!$export_columns || in_array('meta', $export_columns)) {
+        if ($export_legacy_meta) {
             foreach ($found_coupon_meta as $product_meta) {
                 $row[] = 'meta:' . self::format_data($product_meta);
             }
@@ -284,7 +306,7 @@ class HW_Cmt_ImpExpCsv_Exporter
                 $comment->meta = new stdClass;
                 $comment->meta->verified = get_comment_meta($comment_ID, 'rating', true);
 
-                if ($woo_set != '0') {
+                if ('0' !== $woo_set && is_array($meta_data)) {
                     // Meta data
                     foreach ($meta_data as $meta => $value) {
                         if (!$meta) {
@@ -351,7 +373,7 @@ class HW_Cmt_ImpExpCsv_Exporter
                             if ($column === 'post_title') {
                                 $row[] = sanitize_text_field($comment->$column);
                             } else {
-                                // format_data() -> escape_data() already prefixes formula triggers (=, +, -, @) with a single quote.
+                                // format_data() -> escape_data() already prefixes formula triggers (=, +, -, @, tab, CR) with a single quote.
                                 $row[] = self::format_data($comment->$column);
                             }
                         } else {
@@ -360,7 +382,7 @@ class HW_Cmt_ImpExpCsv_Exporter
                     }
                 }
 
-                if (!$export_columns || in_array('meta', $export_columns)) {
+                if ($export_legacy_meta) {
                     foreach ($found_coupon_meta as $product_meta) {
                         if (isset($comment->meta->$product_meta)) {
                             $row[] = self::format_data($comment->meta->$product_meta);
@@ -377,67 +399,80 @@ class HW_Cmt_ImpExpCsv_Exporter
                 unset($row);
             }
         }
-        if ($enable_ftp_ie) {
-            include_once(plugin_dir_path(__FILE__) . '../vendor/sftp-modules/sftp.php');
+		if ( $enable_ftp_ie ) {
+			$remote_path = isset( $settings['export_ftp_path'] ) ? (string) $settings['export_ftp_path'] : '';
+			$remote_file = ( '/' !== substr( $remote_path, -1 ) ) ? $remote_path . '/' . $remote_file_name : $remote_path . $remote_file_name;
+			$ftp_port    = absint( $ftp_port ) ? absint( $ftp_port ) : 21;
+			$upload_ok   = false;
+			rewind( $fp );
 
-            $remote_path = isset($settings['export_ftp_path']) ? $settings['export_ftp_path'] : null;
-            $file_name = isset($settings['export_ftp_file_name']) ? $settings['export_ftp_file_name'] : null;
-            // Upload ftp path with filename
-            $remote_file = (substr($remote_path, -1) != '/') ? ($remote_path . "/" . basename($file)) : ($remote_path . basename($file));
+			if ( 22 === $ftp_port ) {
+				include_once plugin_dir_path( __FILE__ ) . '../vendor/sftp-modules/sftp.php';
+				$sftp_export = new class_wf_sftp_import_export();
+				if ( $sftp_export->connect( $ftp_server, $ftp_user, $ftp_password, $ftp_port ) ) {
+					$upload_ok = $sftp_export->put_contents( $remote_file, stream_get_contents( $fp ) );
+				}
+			} else {
+				// FTPS never falls back to plain FTP, which would send the password in cleartext.
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A failed connect is reported below.
+				$ftp_conn = $use_ftps ? @ftp_ssl_connect( $ftp_server, $ftp_port ) : @ftp_connect( $ftp_server, $ftp_port );
+				if ( ! $ftp_conn ) {
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- In-memory stream.
+					fclose( $fp );
+					/* translators: %s: FTP server host name or IP address. */
+					$connect_error = sprintf( __( 'Could not connect to %s', 'comments-import-export-woocommerce' ), $ftp_server );
+					if ( wp_doing_cron() ) {
+						// wp_die() would end the cron run and stop the other events due in it.
+						self::log_cron_error( $connect_error );
+						return;
+					}
+					wp_die( esc_html( $connect_error ) );
+				}
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A failed login is reported through the result message.
+				if ( @ftp_login( $ftp_conn, $ftp_user, $ftp_password ) ) {
+					if ( $use_pasv ) {
+						ftp_pasv( $ftp_conn, true );
+					}
+					// Binary mode sends the CSV byte for byte. ASCII mode rewrote the line breaks inside quoted fields.
+					// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A failed upload is reported through the result message.
+					$upload_ok = @ftp_fput( $ftp_conn, $remote_file, $fp, FTP_BINARY );
+				}
+				ftp_close( $ftp_conn );
+			}
 
-            //if have SFTP Add-on for Import Export for WooCommerce 
-            // if (class_exists('class_wf_sftp_import_export')) {
-            // var_dump(class_exists('class_wf_sftp_import_export'));exit;
-            if ($settings['ftp_port'] == 22) {
-                $sftp_export = new class_wf_sftp_import_export();
-             
-                if (!$sftp_export->connect($ftp_server, $ftp_user, $ftp_password, $ftp_port)) {
-                    $wf_product_ie_msg = 2;
-                    wp_redirect(admin_url('/admin.php?page=hw_cmt_csv_im_ex&hw_product_comment_ie_msg=' . $wf_product_ie_msg));
-                }
-            
-                if ($sftp_export->put_contents($remote_file, file_get_contents($file))) {
-                    $wf_product_ie_msg = 1;
-                } else {
-                    $wf_product_ie_msg = 2;
-                }
-                
-                wp_redirect(admin_url('/admin.php?page=hw_cmt_csv_im_ex&hw_product_comment_ie_msg=' . $wf_product_ie_msg));
-            }
-
-
-            if ($use_ftps) {
-                // translators: %s is the FTP server
-                $ftp_conn = @ftp_ssl_connect($ftp_server) or die(esc_html(sprintf(__("Could not connect to %s", 'comments-import-export-woocommerce'), $ftp_server)));
-            } else {
-                // translators: %s is the FTP server
-                $ftp_conn = @ftp_connect($ftp_server) or die(esc_html(sprintf(__("Could not connect to %s", 'comments-import-export-woocommerce'), $ftp_server)));
-            }
-            $login = @ftp_login($ftp_conn, $ftp_user, $ftp_password);
-            if ($use_pasv) {
-                ftp_pasv($ftp_conn, TRUE);
-            }
-
-
-            // Upload ftp path with filename
-            //            $remote_file = ( substr($remote_path, -1) != '/' ) ? ( $remote_path . "/" . $file_name ) : ( $remote_path . $file_name );
-            // upload file
-            if (@ftp_put($ftp_conn, $remote_file, $file, FTP_ASCII)) {
-                $hw_product_comment_ie_msg = 1;
-                wp_redirect(admin_url('/admin.php?page=hw_cmt_csv_im_ex&hw_product_comment_ie_msg=' . $hw_product_comment_ie_msg));
-            } else {
-                $hw_product_comment_ie_msg = 2;
-                wp_redirect(admin_url('/admin.php?page=hw_cmt_csv_im_ex&hw_product_comment_ie_msg=' . $hw_product_comment_ie_msg));
-            }
-
-            // close connection
-            ftp_close($ftp_conn);
-        }
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- In-memory stream.
+			fclose( $fp );
+			if ( wp_doing_cron() ) {
+				// No one sees a redirect in cron, and exit would stop the other events due in this run.
+				if ( ! $upload_ok ) {
+					/* translators: %s: remote file path. */
+					self::log_cron_error( sprintf( __( 'Could not upload %s to the FTP/SFTP server.', 'comments-import-export-woocommerce' ), $remote_file ) );
+				}
+				return;
+			}
+			HW_Product_Comments_Import_Export_CSV::safe_admin_redirect( admin_url( '/admin.php?page=hw_cmt_csv_im_ex&hw_product_comment_ie_msg=' . ( $upload_ok ? 1 : 2 ) ) );
+			exit;
+		}
 
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_write_fclose
         fclose($fp); // @codingStandardsIgnoreLine.
         exit;
     }
+
+	/**
+	 * Writes a scheduled-export error to the WooCommerce log, or to the PHP error log without WooCommerce.
+	 *
+	 * @param string $message Error message.
+	 */
+	private static function log_cron_error( $message ) {
+		$message = trim( wp_strip_all_tags( $message ) );
+		if ( function_exists( 'wc_get_logger' ) ) {
+			wc_get_logger()->log( 'error', $message, array( 'source' => 'csv-export' ) );
+			return;
+		}
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- No WooCommerce logger without WooCommerce.
+		error_log( 'Comments Import Export scheduled export: ' . $message );
+	}
 
     /**
      * Format the data if required
@@ -463,12 +498,26 @@ class HW_Cmt_ImpExpCsv_Exporter
         }
     }
 
+    /**
+     * Prepare a single value for the CSV without changing its content.
+     *
+     * Values are written exactly as stored. Earlier versions ran urldecode() here, which turned
+     * "+" into a space and decoded "%xx" sequences (e.g. "1+1=2 a%20b" became "1 1=2 a b").
+     *
+     * @param mixed $data Value to export.
+     * @return string
+     */
     public static function format_data($data)
     {
-        if (!is_array($data));
-        $data = (string) urldecode($data);
-        $enc = mb_detect_encoding($data, 'UTF-8, ISO-8859-1', true);
-        $data = ($enc == 'UTF-8') ? $data : utf8_encode($data);
+        if (is_array($data) || is_object($data)) {
+            // Casting an object to string is a fatal error; arrays would become "Array".
+            $data = wp_json_encode($data);
+        }
+        $data = (string) $data;
+        if ('' !== $data && !mb_check_encoding($data, 'UTF-8')) {
+            // Same conversion utf8_encode() did, without the PHP 8.2+ deprecation notice.
+            $data = mb_convert_encoding($data, 'UTF-8', 'ISO-8859-1');
+        }
         return self::escape_data($data);
     }
 
@@ -484,12 +533,15 @@ class HW_Cmt_ImpExpCsv_Exporter
      * @see http://www.contextis.com/resources/blog/comma-separated-vulnerabilities/
      * @see https://patchstack.com/database/vulnerability/comments-import-export-woocommerce/wordpress-comments-import-export-plugin-2-0-4-csv-injection-vulnerability
      *
+     * A leading tab or carriage return is escaped too, as OWASP advises. The importer removes
+     * the quote again (HW_CSV_Parser::unescape_formula()): keep both lists in step.
+     *
      * @param string $data CSV field to escape.
      * @return string
      */
     public static function escape_data($data)
     {
-        $active_content_triggers = array('=', '+', '-', '@');
+        $active_content_triggers = array('=', '+', '-', '@', "\t", "\r");
 
         if (in_array(mb_substr($data, 0, 1), $active_content_triggers, true)) {
             $data = "'" . $data;

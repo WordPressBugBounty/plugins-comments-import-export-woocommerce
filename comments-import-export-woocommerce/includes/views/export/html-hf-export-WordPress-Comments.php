@@ -16,20 +16,20 @@
             </tr>
                  <tr>
                 <th>
-                    <label for="v_date"><?php esc_html_e('Date', 'comments-import-export-woocommerce'); ?></label>
+                    <label for="datepicker1"><?php esc_html_e('Date', 'comments-import-export-woocommerce'); ?></label>
                 </th>
                 <td>
                     <input  name="cmt_date_from" id="datepicker1" placeholder="<?php esc_html_e('From date', 'comments-import-export-woocommerce'); ?>" class="input-text" /> -
-                     <input name="cmt_date_to" id="datepicker2" placeholder="<?php esc_html_e('To date', 'comments-import-export-woocommerce'); ?>" class="input-text" />
+                     <input name="cmt_date_to" id="datepicker2" aria-label="<?php esc_attr_e('To date', 'comments-import-export-woocommerce'); ?>" placeholder="<?php esc_html_e('To date', 'comments-import-export-woocommerce'); ?>" class="input-text" />
                     <p style="font-size: 12px"><?php esc_html_e('The comments date.', 'comments-import-export-woocommerce'); ?></p>
                 </td>
             </tr>
             <tr>
                 <th>
-                    <label for="v_limit"><?php esc_html_e('WooDiscuz Comments', 'comments-import-export-woocommerce'); ?></label>
+                    <label for="wodis_enable"><?php esc_html_e('WooDiscuz Comments', 'comments-import-export-woocommerce'); ?></label>
                 </th>
                 <td>
-                    <input type="checkbox"  id="wodis_enable" name="woo_enable[]" value="1" onclick="ShowHideDiv(this)" /><?php esc_html_e('Enable', 'comments-import-export-woocommerce'); ?>
+                    <input type="checkbox"  id="wodis_enable" name="woo_enable[]" value="1" /><?php esc_html_e('Enable', 'comments-import-export-woocommerce'); ?>
                 </td>
             </tr>
             <script type="text/javascript">
@@ -78,7 +78,7 @@
                  </tr>
             <tr>
                 <th id='a_woodis'>
-                    <label for="v_prods"><?php esc_html_e('Articles', 'comments-import-export-woocommerce'); ?></label>
+                    <label for="v_article"><?php esc_html_e('Articles', 'comments-import-export-woocommerce'); ?></label>
                 </th>
                 <td>
            <div id='a_woodis_body'>
@@ -98,8 +98,8 @@
                     </select>
                                                         
                     <p style="font-size: 12px"><?php esc_html_e('Comments under these Articles will be exported.', 'comments-import-export-woocommerce'); ?></p>
+           </div>
                 </td>
-                </div>
            </tr>
             <tr>
                 <th>
@@ -112,17 +112,17 @@
             </tr>
             <tr>
                 <th>
-                    <label for="v_columns"><?php esc_html_e('Columns', 'comments-import-export-woocommerce'); ?></label>
+                    <?php esc_html_e('Columns', 'comments-import-export-woocommerce'); ?>
                 </th>
                 <td>
                     <table id="datagrid">
                         <thead>
                             <tr>
                                 <th style="text-align: left;">
-                                    <label for="v_columns"><?php esc_html_e('Column', 'comments-import-export-woocommerce'); ?></label>
+                                    <?php esc_html_e('Column', 'comments-import-export-woocommerce'); ?>
                                 </th>
                                 <th style="text-align: left;">
-                                    <label for="v_columns_name"><?php esc_html_e('Column Name', 'comments-import-export-woocommerce'); ?></label>
+                                    <?php esc_html_e('Column Name', 'comments-import-export-woocommerce'); ?>
                                 </th>
                             </tr>
                         </thead>
@@ -132,8 +132,8 @@
                                 ?>
                                 <tr<?php echo $row_style ? ' style="' . esc_attr($row_style) . '"' : ''; ?>>
                                     <td>
-                                        <input name= "columns[<?php echo esc_attr($pkey); ?>]" type="checkbox"  value="<?php echo esc_attr($pkey); ?>" checked>
-                                        <label for="columns[<?php echo esc_attr($pkey); ?>]"><?php echo esc_html($pcolumn); ?></label>
+                                        <input name= "columns[<?php echo esc_attr($pkey); ?>]" type="checkbox" id="columns_<?php echo esc_attr($pkey); ?>" value="<?php echo esc_attr($pkey); ?>" checked>
+                                        <label for="columns_<?php echo esc_attr($pkey); ?>"><?php echo esc_html($pcolumn); ?></label>
                                     </td>
                                     <td>
                                         <?php
@@ -142,7 +142,7 @@
                                             $tmpkey = ltrim($pkey, '_');
                                         }
                                         ?>
-                                        <input type="text" name="columns_name[<?php echo esc_attr($pkey); ?>]"  value="<?php echo esc_attr($tmpkey); ?>" class="input-text" />
+                                        <input type="text" name="columns_name[<?php echo esc_attr($pkey); ?>]" aria-label="<?php echo esc_attr(sprintf(/* translators: %s: column key */ __('Column name for %s', 'comments-import-export-woocommerce'), $pcolumn)); ?>"  value="<?php echo esc_attr($tmpkey); ?>" class="input-text" />
                                     </td>
                                 </tr>
                             <?php } ?>

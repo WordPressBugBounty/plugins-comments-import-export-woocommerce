@@ -246,7 +246,7 @@ if (!empty($mapping_from_db)) {
                             <label for="auto_import_profile"><?php esc_html_e('Select a mapping file.', 'comments-import-export-woocommerce'); ?></label>
                         </th>
                         <td>
-                            <select name="auto_import_profile">
+                            <select name="auto_import_profile" id="auto_import_profile">
                                 <option value="">--Select--</option>
     <?php foreach ($mapping_from_db as $key => $value) { ?>
                                     <option value="<?php echo esc_attr($key); ?>" <?php selected($key, $auto_import_profile); ?>><?php echo esc_html($key); ?></option>

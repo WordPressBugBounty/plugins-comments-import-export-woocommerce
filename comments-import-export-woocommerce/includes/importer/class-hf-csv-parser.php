@@ -30,7 +30,116 @@ class HW_CSV_Parser
 	 */
 	public function format_data_from_csv($data, $enc)
 	{
-		return ($enc == 'UTF-8') ? $data : utf8_encode($data);
+		return self::unescape_formula(self::to_utf8($data));
+	}
+
+	/**
+	 * Undo the exporter's spreadsheet formula escaping.
+	 *
+	 * HW_Cmt_ImpExpCsv_Exporter::escape_data() writes a ' in front of values that start with
+	 * =, +, -, @, a tab or a carriage return, so spreadsheet apps show them as text instead of
+	 * running them as formulas. Remove that quote so an export and re-import stores the original
+	 * value: "+1 great" used to come back as "'+1 great".
+	 *
+	 * Only one ' directly followed by one of those characters is removed. The CSV cannot tell
+	 * that quote apart from one that was part of the value, so a value that really starts with
+	 * "'+", "'@" and so on loses its quote. Keep the list in step with escape_data().
+	 *
+	 * @param string $data Value from the CSV.
+	 * @return string
+	 */
+	public static function unescape_formula($data)
+	{
+		$data = (string) $data;
+		if (isset($data[1]) && "'" === $data[0] && in_array($data[1], array('=', '+', '-', '@', "\t", "\r"), true)) {
+			return substr($data, 1);
+		}
+		return $data;
+	}
+
+	/**
+	 * Convert one CSV value to UTF-8.
+	 *
+	 * The encoding is checked per value: the old code detected the encoding of the file
+	 * path string (always ASCII), so Latin-1 / Windows-1252 files were never converted.
+	 * Windows-1252 is used because it is what Excel writes for "CSV" on Windows, and it is a
+	 * superset of the printable ISO-8859-1 range.
+	 *
+	 * @param string $data Raw CSV value.
+	 * @return string
+	 */
+	public static function to_utf8($data)
+	{
+		$data = (string) $data;
+		if ('' === $data || mb_check_encoding($data, 'UTF-8')) {
+			return $data;
+		}
+		return mb_convert_encoding($data, 'UTF-8', 'Windows-1252');
+	}
+
+	/**
+	 * Remove a UTF-8 byte order mark from the first header cell.
+	 *
+	 * Excel's "CSV UTF-8" format starts the file with a BOM, which otherwise becomes part of
+	 * the first column name (usually comment_ID) and stops it from being auto-mapped.
+	 *
+	 * @param array|false $header Header row from fgetcsv().
+	 * @return array|false
+	 */
+	public static function strip_bom($header)
+	{
+		if (is_array($header) && isset($header[0]) && is_string($header[0]) && 0 === strpos($header[0], "\xEF\xBB\xBF")) {
+			$header[0] = substr($header[0], 3);
+		}
+		return $header;
+	}
+
+	/**
+	 * Validate a comment_ID value from the CSV.
+	 *
+	 * Whole numbers written as decimals or in exponent form ("12.0", "1e3") are accepted.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return int Positive integer ID, or 0 when the value is empty, not a whole positive number,
+	 *             or larger than PHP_INT_MAX.
+	 */
+	public static function sanitize_comment_id($value)
+	{
+		$value = trim((string) $value);
+		if ('' === $value || !is_numeric($value)) {
+			return 0;
+		}
+		$number = $value + 0;
+		if (!is_int($number) && floor((float) $number) !== (float) $number) {
+			return 0;
+		}
+		if ($number <= 0) {
+			return 0;
+		}
+		// A value past PHP_INT_MAX arrives as a float. (float) PHP_INT_MAX rounds up to 2^63,
+		// so the check must be ">=": with ">", 2^63 got through and the (int) cast below
+		// wrapped it to a negative ID. Ints skip the check, as PHP_INT_MAX itself would fail it.
+		if (is_float($number) && $number >= (float) PHP_INT_MAX) {
+			return 0;
+		}
+		return (int) $number;
+	}
+
+	/**
+	 * Whether a comment with this ID exists in any status (approved, pending, spam or trash).
+	 *
+	 * @param int $id Comment ID.
+	 * @return bool
+	 */
+	public function comment_id_exists($id)
+	{
+		global $wpdb;
+		$id = absint($id);
+		if (!$id) {
+			return false;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (bool) $wpdb->get_var($wpdb->prepare("SELECT comment_ID FROM {$wpdb->comments} WHERE comment_ID = %d", $id));
 	}
 
 	/**
@@ -59,7 +168,7 @@ class HW_CSV_Parser
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
 		if (($handle = fopen($file, "r")) !== FALSE) { // @codingStandardsIgnoreLine.
 
-			$header   = fgetcsv($handle, 0, $delimiter, '"', '"');
+			$header   = self::strip_bom(fgetcsv($handle, 0, $delimiter, '"', '"'));
 			if ($start_pos != 0)
 				fseek($handle, $start_pos);
 
@@ -128,16 +237,25 @@ class HW_CSV_Parser
 						$processed_value = trim($eval_val);
 						break;
 					case '+':
-						$processed_value = $this->hw_currency_formatter($value) + $eval_val;
-						break;
 					case '-':
-						$processed_value = $value - $eval_val;
-						break;
 					case '*':
-						$processed_value = $value * $eval_val;
-						break;
 					case '/':
-						$processed_value = $value / $eval_val;
+						// Arithmetic runs on numbers only; anything else is kept unchanged. "+" called
+						// hw_currency_formatter(), which does not exist, so it always ended the batch
+						// with a fatal error. On PHP 8, "-", "*" and "/" did the same for a value that
+						// is not a number, and "/" for division by zero.
+						if (!is_numeric($value) || !is_numeric($eval_val) || ('/' === $operator && 0.0 === (float) $eval_val)) {
+							break;
+						}
+						if ('+' === $operator) {
+							$processed_value = $value + $eval_val;
+						} elseif ('-' === $operator) {
+							$processed_value = $value - $eval_val;
+						} elseif ('*' === $operator) {
+							$processed_value = $value * $eval_val;
+						} else {
+							$processed_value = $value / $eval_val;
+						}
 						break;
 					case '&':
 						if (strpos($eval_val, '[VAL]') !== false) {
@@ -171,7 +289,8 @@ class HW_CSV_Parser
 				$comment_post = null;
 				$query = new WP_Query( array(
 					'post_type'      => 'post',
-					'title'          => $item['comment_post_title'],
+					// WP_Query runs stripslashes() on the title, so a title with a backslash never matched.
+					'title'          => wp_slash( $item['comment_post_title'] ),
 					'posts_per_page' => 1,
 					'post_status'    => 'any',
 				) );
@@ -211,25 +330,15 @@ class HW_CSV_Parser
 					$HW_CSV_Comments_Import->log->add('csv-import', __('> > Cannot merge without id. Importing instead.', 'comments-import-export-woocommerce'));
 				}
 				$merging = false;
-			} else {
-
-				// Check product exists
-				if (! $post_id) {
-					$post_db_type = $this->post_defaults['post_type'];
-					$post_pass_type = '"' . $post_db_type . '"';
-					// Check product to merge exists
-					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-					$found_product_id = $wpdb->get_var($wpdb->prepare("SELECT comment_ID FROM {$wpdb->comments} WHERE comment_post_ID = %d", $post_id)); // @codingStandardsIgnoreLine.
-					if (! $found_product_id) {
-						// translators: %s is the product id
-						$HW_CSV_Comments_Import->log->add('csv-import', sprintf(__('> > Skipped. Cannot find product comments with ID %s. Importing instead.', 'comments-import-export-woocommerce'), $post_id));
-						$merging = false;
-					} else {
-						$post_id = $found_product_id;
-						// translators: %s is the product id
-						$HW_CSV_Comments_Import->log->add('csv-import', sprintf(__('> > Found product comments with ID %s.', 'comments-import-export-woocommerce'), $post_id));
-					}
+			} elseif (! $this->comment_id_exists(self::sanitize_comment_id($post_id))) {
+				// Nothing to merge into: import the row as a new comment instead of failing it.
+				// The required-field checks below then apply, as for any new comment.
+				if (function_exists('WC')) {
+					// translators: %s is the comment id.
+					$HW_CSV_Comments_Import->log->add('csv-import', sprintf(__('> > Cannot find comment with ID %s. Importing instead.', 'comments-import-export-woocommerce'), esc_html($post_id))); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- plugin's existing global.
 				}
+				$merging = false;
+			} else {
 				$product['merging'] = true;
 			}
 		}
@@ -288,7 +397,8 @@ class HW_CSV_Parser
 
 				// Get meta key name
 				$meta_key = (isset($HW_CSV_Comments_Import->raw_headers[$key])) ? $HW_CSV_Comments_Import->raw_headers[$key] : $key;
-				$meta_key = trim(str_replace('meta:', '', $meta_key));
+				// The exporter escapes the key in "meta:<key>" headers too, so "-key" was saved as "'-key".
+				$meta_key = self::unescape_formula(trim(str_replace('meta:', '', $meta_key)));
 
 				if ($meta_key !== 'wcpb_bundle_products') {
 					// Decode JSON
@@ -312,15 +422,24 @@ class HW_CSV_Parser
 			}
 
 
-		$product['comment_content'] = (! empty($item['comment_content'])) ? $item['comment_content'] : '';
+		// isset(), not empty(): a comment whose whole text is "0" was saved with no text.
+		$product['comment_content'] = isset($item['comment_content']) ? (string) $item['comment_content'] : '';
 		unset($item, $terms_array, $postmeta, $attributes, $gpf_data, $images);
 
-		if ($product['comment_ID'] && ! $merging) {
-			$product_comment_id =  $this->wt_create_comment_with_given_id($product);
-			if (!empty($product_comment_id)) {
-				$product['added_by_wtci'] = true;
+		if (! $merging && '' !== trim((string) $product['comment_ID'])) {
+			$requested_id = self::sanitize_comment_id($product['comment_ID']);
+			if (! $requested_id) {
+				if ('0' !== trim((string) $product['comment_ID']) && function_exists('WC')) {
+					// translators: %s is the comment id from the CSV.
+					$HW_CSV_Comments_Import->log->add('csv-import', sprintf(__('> > Ignoring invalid comment_ID "%s"; a new ID will be assigned.', 'comments-import-export-woocommerce'), esc_html($product['comment_ID']))); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- plugin's existing global.
+				}
+				$product['comment_ID'] = '';
+			} else {
+				// Keep the ID as given. The importer skips the row when the ID is already taken,
+				// and only reserves a free ID after the target post has been validated, so a
+				// skipped row no longer leaves an empty placeholder comment behind.
+				$product['comment_ID'] = $requested_id;
 			}
-			$product['comment_ID'] = $product_comment_id;
 		}
 		return $product;
 	}
