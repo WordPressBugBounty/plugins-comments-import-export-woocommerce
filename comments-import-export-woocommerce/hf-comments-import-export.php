@@ -6,7 +6,7 @@
  * Description: Import and Export WordPress Comments From and To your Website.
  * Author: WebToffee
  * Author URI: https://www.webtoffee.com/
- * Version: 2.5.5
+ * Version: 2.5.6
  * Requires at least: 4.6
  * Requires PHP: 7.0
  * Text Domain: comments-import-export-woocommerce
@@ -30,7 +30,7 @@ if (!defined('HW_CMT_CSV_IM_EX')) {
 
 if (!defined('WBTE_CMT_IMP_EXP_VERSION')) {
 
-    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.5');
+    define("WBTE_CMT_IMP_EXP_VERSION", '2.5.6');
 }
 
 define('HF_CMT_IM_EX_PATH_URL',  plugin_dir_url(__FILE__));

@@ -1,6 +1,9 @@
 
 == Changelog ==
 
+= 2.5.6 2026-12-16 =
+* [Fix] - Security fix. Thanks to Florian Schmidt for reporting the issue.
+
 = 2.5.5 2026-12-14 =
 * [Compatibility] - Tested OK with WordPress 7.2
 * [Compatibility] - Tested OK with WooCommerce 11.3.2

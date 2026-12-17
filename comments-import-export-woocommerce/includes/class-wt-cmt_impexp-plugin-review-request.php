@@ -386,17 +386,49 @@ class Comments_import_export_Review_Request
     /**
      * AJAX handler for dismissing WooCommerce Pages Banner (close button)
      * Saves to database option permanently
+     *
+     * The Order, Product and User Import Export plugins register the same AJAX action, and
+     * this plugin loads before them, so this handler answers for their banners too. Keep the
+     * option names below the same as theirs.
      */
     public function dismiss_wc_pages_banner_ajax()
     {
-        check_ajax_referer('wt_iew_wc_pages_banner', 'nonce');
-        
-        if (isset($_POST['option_name'])) {
-            $option_name = sanitize_text_field(wp_unslash($_POST['option_name']));
-            // Save to database - permanently hide the banner
-            update_option($option_name, true);
+        check_ajax_referer( 'wt_iew_wc_pages_banner', 'nonce' );
+
+        if ( ! isset( $_POST['option_name'] ) ) {
+            wp_send_json_error(
+                array( 'message' => __( 'Missing option name.', 'comments-import-export-woocommerce' ) ),
+                400
+            );
         }
-        
+
+        $option_name = sanitize_text_field( wp_unslash( $_POST['option_name'] ) );
+
+        // Only the banner options set up in show_wc_pages_banner(). Each one needs the
+        // capability for the screen its banner shows on (Orders, Products, Users), so anyone
+        // who sees a banner can dismiss it.
+        $allowed_options = array(
+            'wt_iew_hide_did_you_know_wc_orders_banner_2026'    => 'edit_shop_orders',
+            'wt_iew_hide_did_you_know_wc_products_banner_2026'  => 'edit_products',
+            'wt_iew_hide_did_you_know_wc_customers_banner_2026' => 'list_users',
+        );
+
+        if ( ! array_key_exists( $option_name, $allowed_options ) ) {
+            wp_send_json_error(
+                array( 'message' => __( 'Invalid option.', 'comments-import-export-woocommerce' ) ),
+                400
+            );
+        }
+
+        if ( ! current_user_can( $allowed_options[ $option_name ] ) ) {
+            wp_send_json_error(
+                array( 'message' => __( 'You are not allowed to dismiss this banner.', 'comments-import-export-woocommerce' ) ),
+                403
+            );
+        }
+
+        // Save to database - permanently hide the banner
+        update_option( $option_name, true );
         wp_send_json_success();
     }
 }
